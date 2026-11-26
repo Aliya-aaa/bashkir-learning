@@ -1,0 +1,371 @@
+import React, { useEffect, useState, useCallback, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  Gamepad2,
+  Lock,
+  CheckCircle2,
+  Sparkles,
+  Play,
+  Grid,
+  Type,
+  MessageSquare,
+  X,
+  RotateCcw,
+} from 'lucide-react';
+import { learningService } from '../services/learningService';
+import { GameLevel } from '../types';
+import { LoadingState, ErrorState } from '../components/common/AsyncStateView';
+
+export const GamesPage: React.FC = () => {
+  const navigate = useNavigate();
+  const [levels, setLevels] = useState<GameLevel[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [profile, setProfile] = useState(() => learningService.getProfileSync());
+
+  // Состояние для встроенного прохождения смешанных уровней (Уровни 2, 6, 9)
+  const [activeQuizLevel, setActiveQuizLevel] = useState<GameLevel | null>(null);
+  const [exIndex, setExIndex] = useState(0);
+  const [selectedOption, setSelectedOption] = useState('');
+  const [assembledWords, setAssembledWords] = useState<string[]>([]);
+  const [feedback, setFeedback] = useState<{ isCorrect: boolean; text: string } | null>(
+    null
+  );
+  const startTimeRef = useRef<number>(Date.now());
+
+  const loadLevels = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await learningService.fetchGameLevels();
+      setLevels(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Ошибка загрузки игровой карты');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadLevels();
+  }, [loadLevels]);
+
+  if (loading) return <LoadingState lines={4} />;
+  if (error) return <ErrorState message={error} onRetry={loadLevels} />;
+
+  // Проверка: открыт ли уровень (по XP или прохождению предыдущего)
+  const isLevelUnlocked = (lvl: GameLevel, index: number): boolean => {
+    if (index === 0) return true;
+    const prevLevel = levels[index - 1];
+    const prevCompleted =
+      prevLevel && profile.completedGameLevelIds.includes(prevLevel.id);
+    return prevCompleted || profile.xp >= lvl.requiredXpToUnlock;
+  };
+
+  const handleStartLevel = (lvl: GameLevel) => {
+    if (lvl.gameType === 'wordle') {
+      navigate(`/games/wordle/${lvl.id}`);
+    } else if (lvl.gameType === 'word-search') {
+      navigate(`/games/word-search/${lvl.id}`);
+    } else {
+      // Открываем встроенный тренажёр для тестовых/конструкторных уровней
+      setActiveQuizLevel(lvl);
+      setExIndex(0);
+      setSelectedOption('');
+      setAssembledWords([]);
+      setFeedback(null);
+      startTimeRef.current = Date.now();
+    }
+  };
+
+  const currentQuizEx = activeQuizLevel?.config.exercises?.[exIndex];
+
+  const handleCheckQuizAnswer = () => {
+    if (!currentQuizEx || !activeQuizLevel || feedback) return;
+    const answer =
+      currentQuizEx.type === 'sentence-builder'
+        ? assembledWords.join(' ').trim()
+        : selectedOption.trim();
+
+    if (!answer) return;
+
+    const isCorrect =
+      answer.toLowerCase() === currentQuizEx.correctAnswer.toLowerCase();
+    const responseTimeMs = Date.now() - startTimeRef.current;
+
+    learningService.recordAttempt({
+      itemId: activeQuizLevel.id,
+      wordId: currentQuizEx.targetWordId,
+      exerciseType: currentQuizEx.type,
+      userAnswer: answer,
+      isCorrect,
+      responseTimeMs,
+    });
+
+    setFeedback({
+      isCorrect,
+      text: isCorrect
+        ? 'Дөрөҫ! (Правильно!)'
+        : `Правильный ответ: «${currentQuizEx.correctAnswer}»`,
+    });
+  };
+
+  const handleNextQuizStep = () => {
+    if (!activeQuizLevel) return;
+    const exercises = activeQuizLevel.config.exercises || [];
+    setFeedback(null);
+    setSelectedOption('');
+    setAssembledWords([]);
+    startTimeRef.current = Date.now();
+
+    if (exIndex + 1 < exercises.length) {
+      setExIndex((i) => i + 1);
+    } else {
+      const updated = learningService.completeGameLevel(
+        activeQuizLevel.id,
+        activeQuizLevel.xpReward
+      );
+      setProfile({ ...updated });
+      window.dispatchEvent(new Event('bashkir-progress-updated'));
+      setActiveQuizLevel(null);
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      {/* Заголовок и быстрый запуск игр */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl border border-[#E2E0D8] bg-white p-6">
+        <div>
+          <h1 className="text-2xl font-bold text-[#1F2924]">
+            Игровая карта (10 уровней)
+          </h1>
+          <p className="text-sm text-[#5A655E]">
+            Проходите уровни по порядку или набирайте XP, чтобы открывать новые испытания
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={() => navigate('/games/wordle/level-1')}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#2D4F3E] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#223C2F]"
+          >
+            <Type className="h-4 w-4" />
+            Быстрый Wordle
+          </button>
+          <button
+            onClick={() => navigate('/games/word-search/level-3')}
+            className="inline-flex items-center gap-2 rounded-xl border border-[#D5D2C8] bg-[#F7F6F2] px-4 py-2.5 text-xs font-semibold text-[#1F2924] hover:bg-[#EAE7DF]"
+          >
+            <Grid className="h-4 w-4 text-[#2D4F3E]" />
+            Быстрый Филворд
+          </button>
+        </div>
+      </div>
+
+      {/* Карта из 10 последовательных уровней */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {levels.map((lvl, index) => {
+          const isCompleted = profile.completedGameLevelIds.includes(lvl.id);
+          const unlocked = isLevelUnlocked(lvl, index);
+
+          return (
+            <div
+              key={lvl.id}
+              className={`relative flex flex-col justify-between rounded-2xl border p-5 transition ${
+                isCompleted
+                  ? 'border-emerald-300 bg-emerald-50/40'
+                  : unlocked
+                  ? 'border-[#2D4F3E] bg-white shadow-xs'
+                  : 'border-[#E2E0D8] bg-[#F7F6F2]/70 opacity-75'
+              }`}
+            >
+              <div>
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#E6EFEA] px-2.5 py-1 text-xs font-bold text-[#2D4F3E]">
+                    Уровень {lvl.levelNumber} • {lvl.topicLabel}
+                  </span>
+
+                  {isCompleted ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700">
+                      <CheckCircle2 className="h-4 w-4" />
+                      Пройден
+                    </span>
+                  ) : unlocked ? (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#2D4F3E]">
+                      <Sparkles className="h-3.5 w-3.5" />+{lvl.xpReward} XP
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#5A655E]">
+                      <Lock className="h-3.5 w-3.5" />
+                      Нужно {lvl.requiredXpToUnlock} XP
+                    </span>
+                  )}
+                </div>
+
+                <h2 className="text-lg font-bold text-[#1F2924] mb-1">
+                  {lvl.title}
+                </h2>
+                <p className="text-sm text-[#5A655E] mb-4">{lvl.description}</p>
+              </div>
+
+              <div className="flex items-center justify-between pt-2 border-t border-[#E2E0D8]/80">
+                <span className="inline-flex items-center gap-1 text-xs text-[#5A655E]">
+                  {lvl.gameType === 'wordle' && <Type className="h-3.5 w-3.5" />}
+                  {lvl.gameType === 'word-search' && <Grid className="h-3.5 w-3.5" />}
+                  {lvl.gameType !== 'wordle' && lvl.gameType !== 'word-search' && (
+                    <MessageSquare className="h-3.5 w-3.5" />
+                  )}
+                  Формат:{' '}
+                  {lvl.gameType === 'wordle'
+                    ? 'Башкирский Wordle'
+                    : lvl.gameType === 'word-search'
+                    ? 'Филворд (поиск слов)'
+                    : 'Интерактивный тренажёр'}
+                </span>
+
+                <button
+                  onClick={() => unlocked && handleStartLevel(lvl)}
+                  disabled={!unlocked}
+                  className={`inline-flex items-center gap-1.5 rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                    unlocked
+                      ? 'bg-[#2D4F3E] text-white hover:bg-[#223C2F]'
+                      : 'cursor-not-allowed bg-[#E2E0D8] text-[#5A655E]'
+                  }`}
+                >
+                  {unlocked ? (
+                    <>
+                      <Play className="h-3.5 w-3.5 fill-current" />
+                      {isCompleted ? 'Переиграть' : 'Играть'}
+                    </>
+                  ) : (
+                    <>
+                      <Lock className="h-3.5 w-3.5" />
+                      Закрыто
+                    </>
+                  )}
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Модальное окно для смешанных уровней (Уровни 2, 6, 9) */}
+      {activeQuizLevel && currentQuizEx && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <div className="w-full max-w-xl rounded-3xl bg-white p-6 sm:p-8 shadow-xl space-y-5">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-bold uppercase tracking-wider text-[#2D4F3E]">
+                {activeQuizLevel.title} • Задание {exIndex + 1} из{' '}
+                {activeQuizLevel.config.exercises?.length}
+              </span>
+              <button
+                onClick={() => setActiveQuizLevel(null)}
+                className="rounded-lg p-1 text-[#5A655E] hover:bg-[#F7F6F2]"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <h3 className="text-lg font-bold text-[#1F2924]">
+              {currentQuizEx.question}
+            </h3>
+
+            {currentQuizEx.type === 'multiple-choice' && currentQuizEx.options && (
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                {currentQuizEx.options.map((opt) => (
+                  <button
+                    key={opt}
+                    onClick={() => !feedback && setSelectedOption(opt)}
+                    className={`rounded-xl border p-3.5 text-left text-sm font-semibold transition ${
+                      selectedOption === opt
+                        ? 'border-[#2D4F3E] bg-[#E6EFEA] text-[#2D4F3E]'
+                        : 'border-[#E2E0D8] bg-[#F7F6F2] text-[#1F2924]'
+                    }`}
+                  >
+                    {opt}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {currentQuizEx.type === 'sentence-builder' && currentQuizEx.options && (
+              <div className="space-y-3">
+                <div className="min-h-14 rounded-xl border-2 border-dashed border-[#D5D2C8] bg-[#F7F6F2] p-3 flex flex-wrap gap-2">
+                  {assembledWords.length === 0 ? (
+                    <span className="text-xs text-[#8C9690]">
+                      Выберите слова ниже в правильном порядке...
+                    </span>
+                  ) : (
+                    assembledWords.map((w, i) => (
+                      <button
+                        key={`${w}-${i}`}
+                        onClick={() =>
+                          !feedback &&
+                          setAssembledWords((prev) => prev.filter((_, idx) => idx !== i))
+                        }
+                        className="rounded-lg bg-[#2D4F3E] px-2.5 py-1 text-xs font-semibold text-white"
+                      >
+                        {w} ✕
+                      </button>
+                    ))
+                  )}
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {currentQuizEx.options.map((w, i) => (
+                    <button
+                      key={`${w}-${i}`}
+                      onClick={() =>
+                        !feedback && setAssembledWords((prev) => [...prev, w])
+                      }
+                      className="rounded-lg border border-[#D5D2C8] bg-white px-3 py-1.5 text-xs font-semibold text-[#1F2924] hover:border-[#2D4F3E]"
+                    >
+                      {w}
+                    </button>
+                  ))}
+                  {assembledWords.length > 0 && !feedback && (
+                    <button
+                      onClick={() => setAssembledWords([])}
+                      className="inline-flex items-center gap-1 text-xs text-[#5A655E]"
+                    >
+                      <RotateCcw className="h-3 w-3" /> Сброс
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {feedback && (
+              <div
+                className={`rounded-xl p-3.5 text-sm font-semibold ${
+                  feedback.isCorrect
+                    ? 'bg-emerald-50 text-emerald-900 border border-emerald-200'
+                    : 'bg-red-50 text-red-900 border border-red-200'
+                }`}
+              >
+                {feedback.text}
+              </div>
+            )}
+
+            <div className="flex justify-end">
+              {!feedback ? (
+                <button
+                  onClick={handleCheckQuizAnswer}
+                  className="rounded-xl bg-[#2D4F3E] px-5 py-2.5 text-sm font-semibold text-white"
+                >
+                  Проверить
+                </button>
+              ) : (
+                <button
+                  onClick={handleNextQuizStep}
+                  className="rounded-xl bg-[#2D4F3E] px-5 py-2.5 text-sm font-semibold text-white"
+                >
+                  Продолжить →
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

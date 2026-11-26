@@ -1,0 +1,9 @@
+@import "tailwindcss";
+
+@layer base {
+  body {
+    background-color: #F7F6F2; /* Светло-бежевый фон из твоего ТЗ */
+    color: #1F2924; /* Глубокий тёмно-зелёный/графитовый для высокой контрастности */
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  }
+}

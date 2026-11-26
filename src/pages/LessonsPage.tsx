@@ -1,0 +1,196 @@
+import React, { useEffect, useState, useCallback } from 'react';
+import { Link } from 'react-router-dom';
+import { Search, BookOpen, CheckCircle2, ArrowRight, Filter } from 'lucide-react';
+import { learningService } from '../services/learningService';
+import { Lesson, DifficultyLevel } from '../types';
+import { LoadingState, ErrorState, EmptyState } from '../components/common/AsyncStateView';
+
+export const LessonsPage: React.FC = () => {
+  const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const [searchQuery, setSearchQuery] = useState('');
+  const [selectedTopic, setSelectedTopic] = useState<string>('all');
+  const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyLevel | 'all'>('all');
+
+  const profile = learningService.getProfileSync();
+
+  const loadLessons = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await learningService.fetchLessons();
+      setLessons(data);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Ошибка загрузки уроков');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadLessons();
+  }, [loadLessons]);
+
+  if (loading) return <LoadingState lines={4} />;
+  if (error) return <ErrorState message={error} onRetry={loadLessons} />;
+
+  const topics = Array.from(new Set(lessons.map((l) => l.topicLabel)));
+
+  const filteredLessons = lessons.filter((lesson) => {
+    const matchesSearch =
+      lesson.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      lesson.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      lesson.topicLabel.toLowerCase().includes(searchQuery.toLowerCase());
+
+    const matchesTopic = selectedTopic === 'all' || lesson.topicLabel === selectedTopic;
+    const matchesDiff =
+      selectedDifficulty === 'all' || lesson.difficulty === selectedDifficulty;
+
+    return matchesSearch && matchesTopic && matchesDiff;
+  });
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-[#1F2924]">Каталог уроков</h1>
+        <p className="text-sm text-[#5A655E]">
+          Изучайте башкирские слова на карточках с примерами и закрепляйте тему в интерактивных упражнениях
+        </p>
+      </div>
+
+      {/* Панель поиска и фильтрации */}
+      <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E2E0D8] bg-white p-4 md:grid-cols-12">
+        <div className="relative md:col-span-6">
+          <Search className=" absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A655E]" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Поиск урока по названию или теме..."
+            className="w-full rounded-xl border border-[#D5D2C8] bg-[#F7F6F2] py-2 pl-10 pr-4 text-sm text-[#1F2924] focus:border-[#2D4F3E] focus:bg-white focus:outline-none"
+          />
+        </div>
+
+        <div className="flex items-center gap-2 md:col-span-3">
+          <Filter className="h-4 w-4 shrink-0 text-[#5A655E]" />
+          <select
+            value={selectedTopic}
+            onChange={(e) => setSelectedTopic(e.target.value)}
+            aria-label="Фильтр по теме"
+            className="w-full rounded-xl border border-[#D5D2C8] bg-[#F7F6F2] px-3 py-2 text-sm text-[#1F2924] focus:border-[#2D4F3E] focus:outline-none"
+          >
+            <option value="all">Все темы</option>
+            {topics.map((t) => (
+              <option key={t} value={t}>
+                {t}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="md:col-span-3">
+          <select
+            value={selectedDifficulty}
+            onChange={(e) => setSelectedDifficulty(e.target.value as DifficultyLevel | 'all')}
+            aria-label="Фильтр по уровню сложности"
+            className="w-full rounded-xl border border-[#D5D2C8] bg-[#F7F6F2] px-3 py-2 text-sm text-[#1F2924] focus:border-[#2D4F3E] focus:outline-none"
+          >
+            <option value="all">Любая сложность</option>
+            <option value="A1">Уровень A1 (Начальный)</option>
+            <option value="A2">Уровень A2 (Базовый)</option>
+          </select>
+        </div>
+      </div>
+
+      {/* Список карточек уроков */}
+      {filteredLessons.length === 0 ? (
+        <EmptyState
+          title="Уроки не найдены"
+          description="Попробуйте изменить параметры поиска или сбросить выбранные фильтры."
+          actionLabel="Сбросить фильтры"
+          onAction={() => {
+            setSearchQuery('');
+            setSelectedTopic('all');
+            setSelectedDifficulty('all');
+          }}
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {filteredLessons.map((lesson) => {
+            const isCompleted = profile.completedLessonIds.includes(lesson.id);
+            const learnedInLesson = lesson.wordIds.filter((id) =>
+              profile.learnedWordIds.includes(id)
+            ).length;
+            const progressPercent = Math.round(
+              (learnedInLesson / lesson.wordIds.length) * 100
+            );
+
+            return (
+              <div
+                key={lesson.id}
+                className="flex flex-col justify-between rounded-2xl border border-[#E2E0D8] bg-white p-6 shadow-2xs transition hover:border-[#2D4F3E]"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2 mb-3">
+                    <div className="flex items-center gap-2">
+                      <span className="rounded-lg bg-[#E6EFEA] px-2.5 py-1 text-xs font-semibold text-[#2D4F3E]">
+                        {lesson.topicLabel}
+                      </span>
+                      <span className="rounded-lg border border-[#E2E0D8] px-2 py-0.5 text-xs font-medium text-[#5A655E]">
+                        {lesson.difficulty}
+                      </span>
+                    </div>
+                    {isCompleted ? (
+                      <span className="inline-flex items-center gap-1 text-xs font-semibold text-emerald-700">
+                        <CheckCircle2 className="h-4 w-4" />
+                        Пройден
+                      </span>
+                    ) : (
+                      <span className="text-xs font-medium text-[#5A655E]">
+                        +{lesson.xpReward} XP
+                      </span>
+                    )}
+                  </div>
+
+                  <h2 className="text-lg font-bold text-[#1F2924] mb-1.5">
+                    {lesson.title}
+                  </h2>
+                  <p className="text-sm text-[#5A655E] mb-4">{lesson.description}</p>
+                </div>
+
+                <div>
+                  {/* Прогресс-бар изучения слов урока */}
+                  <div className="mb-4">
+                    <div className="flex justify-between text-xs text-[#5A655E] mb-1">
+                      <span>
+                        Слов: {learnedInLesson} из {lesson.wordIds.length} • Заданий: {lesson.exercises.length}
+                      </span>
+                      <span>{progressPercent}%</span>
+                    </div>
+                    <div className="h-2 w-full rounded-full bg-[#EFECE6]">
+                      <div
+                        className="h-2 rounded-full bg-[#2D4F3E] transition-all"
+                        style={{ width: `${progressPercent}%` }}
+                      />
+                    </div>
+                  </div>
+
+                  <Link
+                    to={`/lessons/${lesson.id}`}
+                    className="inline-flex w-full items-center justify-center gap-2 rounded-xl bg-[#2D4F3E] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#223C2F]"
+                  >
+                    <BookOpen className="h-4 w-4" />
+                    {isCompleted ? 'Повторить урок' : 'Начать урок'}
+                    <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};

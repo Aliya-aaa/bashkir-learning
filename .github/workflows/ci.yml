@@ -1,0 +1,52 @@
+name: CI/CD Pipeline — Башҡорт Теле
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  frontend-check:
+    name: Проверка типов, тесты и сборка Frontend
+    runs-on: ubuntu-latest
+    steps:
+      - name: Клонирование репозитория
+        uses: actions/checkout@v4
+
+      - name: Настройка Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Установка зависимостей
+        run: npm ci
+
+      - name: Проверка типов TypeScript
+        run: npx tsc --noEmit
+
+      - name: Запуск модульных тестов (Vitest)
+        run: npm test -- --run
+
+      - name: Продакшен-сборка бандла (Vite)
+        run: npm run build
+
+  backend-check:
+    name: Проверка синтаксиса FastAPI и SQL-схемы
+    runs-on: ubuntu-latest
+    steps:
+      - name: Клонирование репозитория
+        uses: actions/checkout@v4
+
+      - name: Настройка Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Установка зависимостей Python
+        run: pip install -r backend/requirements.txt
+
+      - name: Проверка синтаксиса backend/main.py
+        run: python -m py_compile backend/main.py
+        
