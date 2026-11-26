@@ -27,7 +27,7 @@ jobs:
         run: npx tsc --noEmit
 
       - name: Запуск модульных тестов (Vitest)
-        run: npm test -- --run
+        run: node --test
 
       - name: Продакшен-сборка бандла (Vite)
         run: npm run build
@@ -49,4 +49,3 @@ jobs:
 
       - name: Проверка синтаксиса backend/main.py
         run: python -m py_compile backend/main.py
-        
