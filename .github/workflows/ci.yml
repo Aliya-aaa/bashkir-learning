@@ -49,3 +49,34 @@ jobs:
 
       - name: Проверка синтаксиса backend/main.py
         run: python -m py_compile backend/main.py
+        
+  deploy-pages:
+    name: Деплой на GitHub Pages
+    needs: frontend-check
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Клонирование репозитория
+        uses: actions/checkout@v4
+      - name: Настройка Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+      - name: Установка зависимостей
+        run: npm ci
+      - name: Сборка проекта
+        run: npm run build
+      - name: Загрузка артефакта Pages
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+      - name: Публикация на GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

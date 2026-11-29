@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { HashRouter, Routes, Route } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import { LoadingState } from './components/common/AsyncStateView';
 import { DashboardPage } from './pages/DashboardPage';
@@ -21,7 +21,7 @@ const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage'));
 
 export function App() {
   return (
-    <BrowserRouter>
+    <HashRouter>
       <Suspense fallback={<LoadingState lines={4} />}>
         <Routes>
           <Route path="/" element={<AppLayout />}>
@@ -43,7 +43,7 @@ export function App() {
           </Route>
         </Routes>
       </Suspense>
-    </BrowserRouter>
+    </HashRouter>
   );
 }
 
