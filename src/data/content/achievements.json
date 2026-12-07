@@ -1,0 +1,130 @@
+[
+  {
+    "id": "ach-words-5",
+    "title": "Первые слова (I)",
+    "description": "Изучите первые 5 башкирских слов",
+    "iconName": "BookOpen",
+    "conditionType": "words_learned",
+    "threshold": 5
+  },
+  {
+    "id": "ach-words-15",
+    "title": "Словарный запас (II)",
+    "description": "Изучите 15 башкирских слов",
+    "iconName": "BookOpen",
+    "conditionType": "words_learned",
+    "threshold": 15
+  },
+  {
+    "id": "ach-words-30",
+    "title": "Уверенный словарь (III)",
+    "description": "Изучите 30 башкирских слов",
+    "iconName": "Award",
+    "conditionType": "words_learned",
+    "threshold": 30
+  },
+  {
+    "id": "ach-words-50",
+    "title": "Хранитель языка (IV)",
+    "description": "Изучите 50 башкирских слов",
+    "iconName": "Trophy",
+    "conditionType": "words_learned",
+    "threshold": 50
+  },
+  {
+    "id": "ach-xp-150",
+    "title": "Первые успехи (I)",
+    "description": "Наберите 150 очков опыта (XP)",
+    "iconName": "Zap",
+    "conditionType": "xp_earned",
+    "threshold": 150
+  },
+  {
+    "id": "ach-xp-500",
+    "title": "Упорный ученик (II)",
+    "description": "Наберите 500 очков опыта (XP)",
+    "iconName": "Zap",
+    "conditionType": "xp_earned",
+    "threshold": 500
+  },
+  {
+    "id": "ach-xp-1200",
+    "title": "Знаток башкирского (III)",
+    "description": "Наберите 1200 очков опыта (XP)",
+    "iconName": "Award",
+    "conditionType": "xp_earned",
+    "threshold": 1200
+  },
+  {
+    "id": "ach-xp-2500",
+    "title": "Мастер платформы (IV)",
+    "description": "Наберите 2500 очков опыта (XP)",
+    "iconName": "Trophy",
+    "conditionType": "xp_earned",
+    "threshold": 2500
+  },
+  {
+    "id": "ach-games-1",
+    "title": "Первая победа (I)",
+    "description": "Пройдите 1 игровой уровень",
+    "iconName": "Gamepad2",
+    "conditionType": "games_won",
+    "threshold": 1
+  },
+  {
+    "id": "ach-games-5",
+    "title": "Игрок (II)",
+    "description": "Пройдите 5 игровых уровней",
+    "iconName": "Gamepad2",
+    "conditionType": "games_won",
+    "threshold": 5
+  },
+  {
+    "id": "ach-games-12",
+    "title": "Тактик слов (III)",
+    "description": "Пройдите 12 игровых уровней",
+    "iconName": "Award",
+    "conditionType": "games_won",
+    "threshold": 12
+  },
+  {
+    "id": "ach-games-20",
+    "title": "Чемпион карты (IV)",
+    "description": "Пройдите все 20 игровых уровней",
+    "iconName": "Trophy",
+    "conditionType": "games_won",
+    "threshold": 20
+  },
+  {
+    "id": "ach-streak-3",
+    "title": "Ритм обучения (I)",
+    "description": "Занимайтесь 3 дня подряд",
+    "iconName": "Zap",
+    "conditionType": "streak_days",
+    "threshold": 3
+  },
+  {
+    "id": "ach-streak-7",
+    "title": "Неделя без пропусков (II)",
+    "description": "Поддерживайте серию 7 дней подряд",
+    "iconName": "Award",
+    "conditionType": "streak_days",
+    "threshold": 7
+  },
+  {
+    "id": "ach-streak-14",
+    "title": "Железная привычка (III)",
+    "description": "Поддерживайте серию 14 дней подряд",
+    "iconName": "Award",
+    "conditionType": "streak_days",
+    "threshold": 14
+  },
+  {
+    "id": "ach-streak-30",
+    "title": "Месяц с языком (IV)",
+    "description": "Поддерживайте серию 30 дней подряд",
+    "iconName": "Trophy",
+    "conditionType": "streak_days",
+    "threshold": 30
+  }
+]

@@ -1,0 +1,514 @@
+[
+  {
+    "id": "lesson-1",
+    "stage": 1,
+    "title": "Первые слова и приветствия",
+    "topic": "greetings",
+    "topicLabel": "Приветствия",
+    "difficulty": "A1",
+    "description": "Научитесь здороваться, благодарить, прощаться и начинать дружеский разговор.",
+    "wordIds": ["w1", "w2", "w3", "w4", "w19"],
+    "xpReward": 35,
+    "exercises": [
+      {
+        "id": "ex-1-1",
+        "type": "multiple-choice",
+        "question": "Как сказать «Здравствуйте» на башкирском языке?",
+        "targetWordId": "w1",
+        "options": ["Һаумыһығыҙ", "Рәхмәт", "Ғаилә", "Китап"],
+        "correctAnswer": "Һаумыһығыҙ",
+        "explanation": "Форма «Һаумыһығыҙ» используется при уважительном обращении или к нескольким людям."
+      },
+      {
+        "id": "ex-1-2",
+        "type": "multiple-choice",
+        "question": "Выберите правильный перевод слова «Рәхмәт»:",
+        "targetWordId": "w3",
+        "options": ["Привет", "Спасибо", "Дружба", "Пока"],
+        "correctAnswer": "Спасибо"
+      },
+      {
+        "id": "ex-1-3",
+        "type": "multiple-choice",
+        "question": "Как попрощаться, сказав «Пока / До свидания»?",
+        "targetWordId": "w19",
+        "options": ["Хуш", "Сәләм", "Яҡшы", "Исем"],
+        "correctAnswer": "Хуш"
+      },
+      {
+        "id": "ex-1-4",
+        "type": "sentence-builder",
+        "question": "Соберите фразу: «Привет, мой друг!»",
+        "targetWordId": "w2",
+        "options": ["дуҫым!", "Сәләм,", "ҙур", "китап"],
+        "correctAnswer": "Сәләм, дуҫым!"
+      },
+      {
+        "id": "ex-1-5",
+        "type": "sentence-builder",
+        "question": "Соберите фразу: «Наша дружба очень крепкая»",
+        "targetWordId": "w4",
+        "options": ["көслө.", "Беҙҙең", "бик", "дуҫлыҡ", "ваҡыт"],
+        "correctAnswer": "Беҙҙең дуҫлыҡ бик көслө."
+      }
+    ]
+  },
+  {
+    "id": "lesson-5",
+    "stage": 1,
+    "title": "Знакомство и гостеприимство",
+    "topic": "acquaintance",
+    "topicLabel": "Знакомство",
+    "difficulty": "A1",
+    "description": "Спросите имя собеседника, расскажите, как дела, и поприветствуйте гостей.",
+    "wordIds": ["w20", "w21", "w22"],
+    "xpReward": 35,
+    "exercises": [
+      {
+        "id": "ex-5-1",
+        "type": "multiple-choice",
+        "question": "Что означает слово «Исем»?",
+        "targetWordId": "w20",
+        "options": ["Имя", "Гость", "Семья", "Улица"],
+        "correctAnswer": "Имя"
+      },
+      {
+        "id": "ex-5-2",
+        "type": "multiple-choice",
+        "question": "Как по-башкирски будет «Гость»?",
+        "targetWordId": "w21",
+        "options": ["Ҡунаҡ", "Дуҫлыҡ", "Яҡшы", "Байрам"],
+        "correctAnswer": "Ҡунаҡ"
+      },
+      {
+        "id": "ex-5-3",
+        "type": "sentence-builder",
+        "question": "Соберите вопрос: «Как вас зовут?»",
+        "targetWordId": "w20",
+        "options": ["нисек?", "Һеҙҙең", "исемегеҙ", "ҡунаҡ"],
+        "correctAnswer": "Һеҙҙең исемегеҙ нисек?"
+      },
+      {
+        "id": "ex-5-4",
+        "type": "sentence-builder",
+        "question": "Соберите ответ: «Мои дела очень хорошо, спасибо!»",
+        "targetWordId": "w22",
+        "options": ["рәхмәт!", "бик", "Хәлдәрем", "яҡшы,"],
+        "correctAnswer": "Хәлдәрем бик яҡшы, рәхмәт!"
+      }
+    ]
+  },
+  {
+    "id": "lesson-2",
+    "stage": 2,
+    "title": "Моя семья (Минең ғаиләм)",
+    "topic": "family",
+    "topicLabel": "Семья",
+    "difficulty": "A1",
+    "description": "Изучите названия членов семьи и научитесь рассказывать о своих близких.",
+    "wordIds": ["w5", "w6", "w7", "w8", "w9", "w23", "w24"],
+    "xpReward": 45,
+    "exercises": [
+      {
+        "id": "ex-2-1",
+        "type": "multiple-choice",
+        "question": "Что означает слово «Әсәй»?",
+        "targetWordId": "w6",
+        "options": ["Мама", "Папа", "Бабушка", "Семья"],
+        "correctAnswer": "Мама"
+      },
+      {
+        "id": "ex-2-2",
+        "type": "multiple-choice",
+        "question": "Как по-башкирски будет «Дедушка»?",
+        "targetWordId": "w23",
+        "options": ["Олатай", "Өләсәй", "Ҡусты", "Апай"],
+        "correctAnswer": "Олатай"
+      },
+      {
+        "id": "ex-2-3",
+        "type": "multiple-choice",
+        "question": "Какое слово переводится как «Старшая сестра / Тётя»?",
+        "targetWordId": "w24",
+        "options": ["Апай", "Атай", "Ҡусты", "Ғаилә"],
+        "correctAnswer": "Апай"
+      },
+      {
+        "id": "ex-2-4",
+        "type": "sentence-builder",
+        "question": "Соберите предложение: «Мама готовит вкусный суп»",
+        "targetWordId": "w6",
+        "options": ["аш", "Әсәй", "бешерә.", "тәмле"],
+        "correctAnswer": "Әсәй тәмле аш бешерә."
+      },
+      {
+        "id": "ex-2-5",
+        "type": "sentence-builder",
+        "question": "Соберите предложение: «Дедушка живёт в деревне»",
+        "targetWordId": "w23",
+        "options": ["йәшәй.", "Олатай", "ауылда", "өйҙә"],
+        "correctAnswer": "Олатай ауылда йәшәй."
+      }
+    ]
+  },
+  {
+    "id": "lesson-6",
+    "stage": 2,
+    "title": "Дом и домашний уют",
+    "topic": "daily",
+    "topicLabel": "Дом и быт",
+    "difficulty": "A1",
+    "description": "Познакомьтесь со словами, описывающими дом, комнату, мебель и обстановку.",
+    "wordIds": ["w25", "w26", "w27", "w28"],
+    "xpReward": 40,
+    "exercises": [
+      {
+        "id": "ex-6-1",
+        "type": "multiple-choice",
+        "question": "Как сказать «Комната» по-башкирски?",
+        "targetWordId": "w26",
+        "options": ["Бүлмә", "Өй", "Тәҙрә", "Өҫтәл"],
+        "correctAnswer": "Бүлмә"
+      },
+      {
+        "id": "ex-6-2",
+        "type": "multiple-choice",
+        "question": "Выберите правильный перевод слова «Тәҙрә»:",
+        "targetWordId": "w28",
+        "options": ["Окно", "Стол", "Дом", "Улица"],
+        "correctAnswer": "Окно"
+      },
+      {
+        "id": "ex-6-3",
+        "type": "sentence-builder",
+        "question": "Соберите предложение: «Наш дом светлый и тёплый»",
+        "targetWordId": "w25",
+        "options": ["йылы.", "Беҙҙең", "яҡты", "өй", "һәм"],
+        "correctAnswer": "Беҙҙең өй яҡты һәм йылы."
+      },
+      {
+        "id": "ex-6-4",
+        "type": "sentence-builder",
+        "question": "Соберите предложение: «Эта комната очень чистая»",
+        "targetWordId": "w26",
+        "options": ["таҙа.", "Был", "бик", "бүлмә", "өҫтәл"],
+        "correctAnswer": "Был бүлмә бик таҙа."
+      }
+    ]
+  },
+  {
+    "id": "lesson-3",
+    "stage": 3,
+    "title": "Традиционная еда и угощения",
+    "topic": "food",
+    "topicLabel": "Еда",
+    "difficulty": "A1",
+    "description": "Лексика о башкирском столе: хлеб, бульон, чай, мёд, молоко и фрукты.",
+    "wordIds": ["w10", "w11", "w12", "w29", "w30", "w31", "w32", "w36"],
+    "xpReward": 50,
+    "exercises": [
+      {
+        "id": "ex-3-1",
+        "type": "multiple-choice",
+        "question": "Выберите перевод слова «Икмәк»:",
+        "targetWordId": "w10",
+        "options": ["Хлеб", "Суп", "Ягода", "Мёд"],
+        "correctAnswer": "Хлеб"
+      },
+      {
+        "id": "ex-3-2",
+        "type": "multiple-choice",
+        "question": "Как по-башкирски будет «Мёд»?",
+        "targetWordId": "w30",
+        "options": ["Бал", "Һөт", "Сәй", "Алма"],
+        "correctAnswer": "Бал"
+      },
+      {
+        "id": "ex-3-3",
+        "type": "multiple-choice",
+        "question": "Что означает слово «Ҡалаҡ»?",
+        "targetWordId": "w36",
+        "options": ["Ложка", "Бульон", "Молоко", "Яблоко"],
+        "correctAnswer": "Ложка"
+      },
+      {
+        "id": "ex-3-4",
+        "type": "sentence-builder",
+        "question": "Соберите предложение: «На столе стоит тёплый хлеб»",
+        "targetWordId": "w10",
+        "options": ["икмәк", "Өҫтәлдә", "тора.", "йылы", "һурпа"],
+        "correctAnswer": "Өҫтәлдә йылы икмәк тора."
+      },
+      {
+        "id": "ex-3-5",
+        "type": "sentence-builder",
+        "question": "Соберите предложение: «Утром я пью тёплое молоко»",
+        "targetWordId": "w31",
+        "options": ["эсәм.", "Иртән", "һөт", "йылы", "сәй"],
+        "correctAnswer": "Иртән йылы һөт эсәм."
+      }
+    ]
+  },
+  {
+    "id": "lesson-7",
+    "stage": 3,
+    "title": "В магазине и покупки",
+    "topic": "shopping",
+    "topicLabel": "Покупки",
+    "difficulty": "A2",
+    "description": "Научитесь спрашивать цену, ориентироваться в магазине и обсуждать покупки.",
+    "wordIds": ["w33", "w34", "w35"],
+    "xpReward": 45,
+    "exercises": [
+      {
+        "id": "ex-7-1",
+        "type": "multiple-choice",
+        "question": "Как переводится слово «Кибет»?",
+        "targetWordId": "w33",
+        "options": ["Магазин", "Улица", "Цена", "Деньги"],
+        "correctAnswer": "Магазин"
+      },
+      {
+        "id": "ex-7-2",
+        "type": "multiple-choice",
+        "question": "Какое слово означает «Цена»?",
+        "targetWordId": "w34",
+        "options": ["Хаҡ", "Аҡса", "Бал", "Ваҡыт"],
+        "correctAnswer": "Хаҡ"
+      },
+      {
+        "id": "ex-7-3",
+        "type": "sentence-builder",
+        "question": "Соберите вопрос: «Сколько стоит эта книга?»",
+        "targetWordId": "w34",
+        "options": ["күпме?", "Был", "хаҡы", "китаптың", "аҡса"],
+        "correctAnswer": "Был китаптың хаҡы күпме?"
+      },
+      {
+        "id": "ex-7-4",
+        "type": "sentence-builder",
+        "question": "Соберите фразу: «Магазин расположен на нашей улице»",
+        "targetWordId": "w33",
+        "options": ["урынлашҡан.", "Кибет", "урамда", "беҙҙең"],
+        "correctAnswer": "Кибет беҙҙең урамда урынлашҡан."
+      }
+    ]
+  },
+  {
+    "id": "lesson-8",
+    "stage": 4,
+    "title": "Время и распорядок дня",
+    "topic": "numbers",
+    "topicLabel": "Время",
+    "difficulty": "A2",
+    "description": "Говорите о вчерашнем, сегодняшнем и завтрашнем дне, а также о времени суток.",
+    "wordIds": ["w17", "w37", "w38", "w39", "w40", "w41", "w42"],
+    "xpReward": 55,
+    "exercises": [
+      {
+        "id": "ex-8-1",
+        "type": "multiple-choice",
+        "question": "Как сказать «Завтра» по-башкирски?",
+        "targetWordId": "w38",
+        "options": ["Иртәгә", "Бөгөн", "Кисә", "Кисен"],
+        "correctAnswer": "Иртәгә"
+      },
+      {
+        "id": "ex-8-2",
+        "type": "multiple-choice",
+        "question": "Что означает слово «Кисә»?",
+        "targetWordId": "w39",
+        "options": ["Вчера", "Вечером", "Утром", "Час"],
+        "correctAnswer": "Вчера"
+      },
+      {
+        "id": "ex-8-3",
+        "type": "multiple-choice",
+        "question": "Как спросить «Который сейчас час?» с помощью слова «Сәғәт»?",
+        "targetWordId": "w42",
+        "options": [
+          "Хәҙер сәғәт нисә?",
+          "Минең буш ваҡытым бар.",
+          "Иртәгә яңы дәрес була.",
+          "Бөгөн көн бик матур."
+        ],
+        "correctAnswer": "Хәҙер сәғәт нисә?"
+      },
+      {
+        "id": "ex-8-4",
+        "type": "sentence-builder",
+        "question": "Соберите предложение: «Вечером мы пьём чай с семьёй»",
+        "targetWordId": "w41",
+        "options": ["эсәбеҙ.", "Кисен", "сәй", "ғаилә", "менән"],
+        "correctAnswer": "Кисен ғаилә менән сәй эсәбеҙ."
+      },
+      {
+        "id": "ex-8-5",
+        "type": "sentence-builder",
+        "question": "Соберите предложение: «У меня есть свободное время»",
+        "targetWordId": "w17",
+        "options": ["бар.", "Минең", "ваҡытым", "буш", "кисә"],
+        "correctAnswer": "Минең буш ваҡытым бар."
+      }
+    ]
+  },
+  {
+    "id": "lesson-9",
+    "stage": 5,
+    "title": "Город, деревня и природа",
+    "topic": "city",
+    "topicLabel": "Город и природа",
+    "difficulty": "A2",
+    "description": "Слова о родном крае: город, деревня, реки, леса, цветы и погода.",
+    "wordIds": ["w16", "w43", "w44", "w45", "w46", "w47", "w48"],
+    "xpReward": 60,
+    "exercises": [
+      {
+        "id": "ex-9-1",
+        "type": "multiple-choice",
+        "question": "Как переводится слово «Йылға»?",
+        "targetWordId": "w45",
+        "options": ["Река", "Лес", "Город", "Дождь"],
+        "correctAnswer": "Река"
+      },
+      {
+        "id": "ex-9-2",
+        "type": "multiple-choice",
+        "question": "Какое слово означает «Деревня»?",
+        "targetWordId": "w44",
+        "options": ["Ауыл", "Ҡала", "Урам", "Сәскә"],
+        "correctAnswer": "Ауыл"
+      },
+      {
+        "id": "ex-9-3",
+        "type": "multiple-choice",
+        "question": "Что означает слово «Ямғыр»?",
+        "targetWordId": "w48",
+        "options": ["Дождь", "Цветок", "Лес", "Улица"],
+        "correctAnswer": "Дождь"
+      },
+      {
+        "id": "ex-9-4",
+        "type": "sentence-builder",
+        "question": "Соберите предложение: «В лесу поют птицы»",
+        "targetWordId": "w46",
+        "options": ["һайрай.", "Урманда", "ҡоштар", "йылға"],
+        "correctAnswer": "Урманда ҡоштар һайрай."
+      },
+      {
+        "id": "ex-9-5",
+        "type": "sentence-builder",
+        "question": "Соберите предложение: «Сегодня идёт тёплый дождь»",
+        "targetWordId": "w48",
+        "options": ["яуа.", "Бөгөн", "ямғыр", "йылы", "ҡала"],
+        "correctAnswer": "Бөгөн йылы ямғыр яуа."
+      }
+    ]
+  },
+  {
+    "id": "lesson-4",
+    "stage": 6,
+    "title": "Университет и знания",
+    "topic": "university",
+    "topicLabel": "Учёба",
+    "difficulty": "A2",
+    "description": "Лексика для учёбы в школе и университете, чтения книг и общения с преподавателем.",
+    "wordIds": ["w13", "w14", "w15", "w49", "w50"],
+    "xpReward": 60,
+    "exercises": [
+      {
+        "id": "ex-4-1",
+        "type": "multiple-choice",
+        "question": "Как переводится слово «Белем»?",
+        "targetWordId": "w15",
+        "options": ["Знание", "Книга", "Урок", "Учитель"],
+        "correctAnswer": "Знание"
+      },
+      {
+        "id": "ex-4-2",
+        "type": "multiple-choice",
+        "question": "Что означает слово «Уҡытыусы»?",
+        "targetWordId": "w49",
+        "options": ["Учитель", "Школа", "Книга", "Занятие"],
+        "correctAnswer": "Учитель"
+      },
+      {
+        "id": "ex-4-3",
+        "type": "sentence-builder",
+        "question": "Соберите фразу: «Эта книга очень интересная»",
+        "targetWordId": "w13",
+        "options": ["бик", "китап", "Был", "ҡыҙыҡлы."],
+        "correctAnswer": "Был китап бик ҡыҙыҡлы."
+      },
+      {
+        "id": "ex-4-4",
+        "type": "sentence-builder",
+        "question": "Соберите фразу: «Урок башкирского языка начался»",
+        "targetWordId": "w14",
+        "options": ["дәресе", "Башҡорт", "башланды.", "теле", "китап"],
+        "correctAnswer": "Башҡорт теле дәресе башланды."
+      },
+      {
+        "id": "ex-4-5",
+        "type": "sentence-builder",
+        "question": "Соберите фразу: «Учитель объясняет новую тему»",
+        "targetWordId": "w49",
+        "options": ["аңлата.", "Уҡытыусы", "теманы", "яңы"],
+        "correctAnswer": "Уҡытыусы яңы теманы аңлата."
+      }
+    ]
+  },
+  {
+    "id": "lesson-10",
+    "stage": 6,
+    "title": "Культура, праздники и чувства",
+    "topic": "daily",
+    "topicLabel": "Культура",
+    "difficulty": "B1",
+    "description": "Выразительная лексика о башкирских традициях, музыке, сердце и настроении.",
+    "wordIds": ["w18", "w51", "w52", "w53", "w54"],
+    "xpReward": 65,
+    "exercises": [
+      {
+        "id": "ex-10-1",
+        "type": "multiple-choice",
+        "question": "Что означает слово «Күңел»?",
+        "targetWordId": "w53",
+        "options": ["Душа / Настроение", "Праздник", "Сердце", "Курай"],
+        "correctAnswer": "Душа / Настроение"
+      },
+      {
+        "id": "ex-10-2",
+        "type": "multiple-choice",
+        "question": "Как по-башкирски будет «Сердце»?",
+        "targetWordId": "w52",
+        "options": ["Йөрәк", "Байрам", "Матур", "Белем"],
+        "correctAnswer": "Йөрәк"
+      },
+      {
+        "id": "ex-10-3",
+        "type": "sentence-builder",
+        "question": "Соберите фразу: «Мелодия курая согревает душу»",
+        "targetWordId": "w51",
+        "options": ["йылыта.", "Ҡурай", "күңелде", "моңо"],
+        "correctAnswer": "Ҡурай моңо күңелде йылыта."
+      },
+      {
+        "id": "ex-10-4",
+        "type": "sentence-builder",
+        "question": "Соберите фразу: «Сегодня у меня радостное настроение»",
+        "targetWordId": "w53",
+        "options": ["шат.", "Бөгөн", "күңелем", "минең", "йөрәк"],
+        "correctAnswer": "Бөгөн минең күңелем шат."
+      },
+      {
+        "id": "ex-10-5",
+        "type": "sentence-builder",
+        "question": "Соберите фразу: «Башкирский язык очень красивый и богатый»",
+        "targetWordId": "w54",
+        "options": ["бай.", "Башҡорт", "матур", "теле", "бик", "һәм"],
+        "correctAnswer": "Башҡорт теле бик матур һәм бай."
+      }
+    ]
+  }
+]

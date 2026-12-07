@@ -1,0 +1,385 @@
+[
+  {
+    "id": "level-1",
+    "stage": 1,
+    "levelNumber": 1,
+    "title": "Уровень 1: Приветствие",
+    "topicLabel": "Этап 1 • Wordle",
+    "description": "Отгадайте базовое слово приветствия из 5 букв в игре Wordle.",
+    "gameType": "wordle",
+    "targetWordId": "w2",
+    "requiredXpToUnlock": 0,
+    "xpReward": 25,
+    "config": { "wordleTargetWord": "СӘЛӘМ" }
+  },
+  {
+    "id": "level-2",
+    "stage": 1,
+    "levelNumber": 2,
+    "title": "Уровень 2: Вежливость и знакомство",
+    "topicLabel": "Этап 1 • Экспресс-тест",
+    "description": "Закрепите слова вежливости, благодарности и первого знакомства.",
+    "gameType": "multiple-choice",
+    "requiredXpToUnlock": 60,
+    "xpReward": 30,
+    "config": {
+      "exercises": [
+        {
+          "id": "lvl2-ex1",
+          "type": "multiple-choice",
+          "question": "Что означает слово «Рәхмәт»?",
+          "targetWordId": "w3",
+          "options": ["Спасибо", "Привет", "Семья", "Хлеб"],
+          "correctAnswer": "Спасибо"
+        },
+        {
+          "id": "lvl2-ex2",
+          "type": "multiple-choice",
+          "question": "Как по-башкирски будет «Дружба»?",
+          "targetWordId": "w4",
+          "options": ["Дуҫлыҡ", "Ваҡыт", "Белем", "Дәрес"],
+          "correctAnswer": "Дуҫлыҡ"
+        },
+        {
+          "id": "lvl2-ex3",
+          "type": "multiple-choice",
+          "question": "Что означает слово «Ҡунаҡ»?",
+          "targetWordId": "w21",
+          "options": ["Гость", "Имя", "Пока", "Хорошо"],
+          "correctAnswer": "Гость"
+        }
+      ]
+    }
+  },
+  {
+    "id": "level-3",
+    "stage": 1,
+    "levelNumber": 3,
+    "title": "Уровень 3: Слова первого разговора",
+    "topicLabel": "Этап 1 • Филворд",
+    "description": "Найдите в сетке букв базовые слова для знакомства.",
+    "gameType": "word-search",
+    "requiredXpToUnlock": 120,
+    "xpReward": 35,
+    "config": {
+      "wordSearchWords": ["СӘЛӘМ", "РӘХМӘТ", "ХУШ", "ИСЕМ"],
+      "wordSearchGridSize": 7
+    }
+  },
+  {
+    "id": "level-4",
+    "stage": 2,
+    "levelNumber": 4,
+    "title": "Уровень 4: Семья",
+    "topicLabel": "Этап 2 • Wordle",
+    "description": "Угадайте башкирское слово, означающее «Семья».",
+    "gameType": "wordle",
+    "targetWordId": "w5",
+    "requiredXpToUnlock": 200,
+    "xpReward": 30,
+    "config": { "wordleTargetWord": "ҒАИЛӘ" }
+  },
+  {
+    "id": "level-5",
+    "stage": 2,
+    "levelNumber": 5,
+    "title": "Уровень 5: Члены семьи",
+    "topicLabel": "Этап 2 • Филворд",
+    "description": "Отыщите в сетке названия близких родственников.",
+    "gameType": "word-search",
+    "requiredXpToUnlock": 280,
+    "xpReward": 40,
+    "config": {
+      "wordSearchWords": ["ҒАИЛӘ", "ӘСӘЙ", "АТАЙ", "ҠУСТЫ"],
+      "wordSearchGridSize": 7
+    }
+  },
+  {
+    "id": "level-6",
+    "stage": 2,
+    "levelNumber": 6,
+    "title": "Уровень 6: Диалоги о семье и доме",
+    "topicLabel": "Этап 2 • Конструктор фраз",
+    "description": "Соберите правильные предложения о родных и доме.",
+    "gameType": "sentence-builder",
+    "requiredXpToUnlock": 360,
+    "xpReward": 40,
+    "config": {
+      "exercises": [
+        {
+          "id": "lvl6-ex1",
+          "type": "sentence-builder",
+          "question": "Соберите: «Большое спасибо за вашу помощь»",
+          "targetWordId": "w3",
+          "options": ["рәхмәт.", "Ярҙамығыҙ", "ҙур", "өсөн"],
+          "correctAnswer": "Ярҙамығыҙ өсөн ҙур рәхмәт."
+        },
+        {
+          "id": "lvl6-ex2",
+          "type": "sentence-builder",
+          "question": "Соберите: «Наш дом светлый и тёплый»",
+          "targetWordId": "w25",
+          "options": ["йылы.", "Беҙҙең", "яҡты", "өй", "һәм"],
+          "correctAnswer": "Беҙҙең өй яҡты һәм йылы."
+        }
+      ]
+    }
+  },
+  {
+    "id": "level-7",
+    "stage": 2,
+    "levelNumber": 7,
+    "title": "Уровень 7: Комната",
+    "topicLabel": "Этап 2 • Wordle",
+    "description": "Отгадайте слово из 5 букв со значением «Комната».",
+    "gameType": "wordle",
+    "targetWordId": "w26",
+    "requiredXpToUnlock": 450,
+    "xpReward": 35,
+    "config": { "wordleTargetWord": "БҮЛМӘ" }
+  },
+  {
+    "id": "level-8",
+    "stage": 3,
+    "levelNumber": 8,
+    "title": "Уровень 8: Традиционный стол",
+    "topicLabel": "Этап 3 • Филворд",
+    "description": "Найдите в филворде названия блюд и напитков.",
+    "gameType": "word-search",
+    "requiredXpToUnlock": 540,
+    "xpReward": 40,
+    "config": {
+      "wordSearchWords": ["ИКМӘК", "ҺУРПА", "ЕЛӘК", "СӘЙ"],
+      "wordSearchGridSize": 7
+    }
+  },
+  {
+    "id": "level-9",
+    "stage": 3,
+    "levelNumber": 9,
+    "title": "Уровень 9: Тёплый хлеб",
+    "topicLabel": "Этап 3 • Wordle",
+    "description": "Угадайте башкирское слово, означающее «Хлеб».",
+    "gameType": "wordle",
+    "targetWordId": "w10",
+    "requiredXpToUnlock": 640,
+    "xpReward": 35,
+    "config": { "wordleTargetWord": "ИКМӘК" }
+  },
+  {
+    "id": "level-10",
+    "stage": 3,
+    "levelNumber": 10,
+    "title": "Уровень 10: В магазине и за столом",
+    "topicLabel": "Этап 3 • Экспресс-тест",
+    "description": "Проверьте знание лексики по темам еды и покупок.",
+    "gameType": "multiple-choice",
+    "requiredXpToUnlock": 740,
+    "xpReward": 40,
+    "config": {
+      "exercises": [
+        {
+          "id": "lvl10-ex1",
+          "type": "multiple-choice",
+          "question": "Как сказать «Деньги» по-башкирски?",
+          "targetWordId": "w35",
+          "options": ["Аҡса", "Хаҡ", "Кибет", "Ҡалаҡ"],
+          "correctAnswer": "Аҡса"
+        },
+        {
+          "id": "lvl10-ex2",
+          "type": "multiple-choice",
+          "question": "Что означает слово «Бал»?",
+          "targetWordId": "w30",
+          "options": ["Мёд", "Молоко", "Яблоко", "Хлеб"],
+          "correctAnswer": "Мёд"
+        },
+        {
+          "id": "lvl10-ex3",
+          "type": "multiple-choice",
+          "question": "Как спросить цену, используя слово «Хаҡ»?",
+          "targetWordId": "w34",
+          "options": [
+            "Был китаптың хаҡы күпме?",
+            "Өҫтәлдә йылы икмәк тора.",
+            "Кибет беҙҙең урамда урынлашҡан.",
+            "Әйҙәгеҙ, тәмле сәй эсәйек!"
+          ],
+          "correctAnswer": "Был китаптың хаҡы күпме?"
+        }
+      ]
+    }
+  },
+  {
+    "id": "level-11",
+    "stage": 3,
+    "levelNumber": 11,
+    "title": "Уровень 11: Поход за покупками",
+    "topicLabel": "Этап 3 • Wordle",
+    "description": "Отгадайте башкирское слово со значением «Магазин».",
+    "gameType": "wordle",
+    "targetWordId": "w33",
+    "requiredXpToUnlock": 850,
+    "xpReward": 40,
+    "config": { "wordleTargetWord": "КИБЕТ" }
+  },
+  {
+    "id": "level-12",
+    "stage": 4,
+    "levelNumber": 12,
+    "title": "Уровень 12: Ценность времени",
+    "topicLabel": "Этап 4 • Wordle",
+    "description": "Угадайте башкирское слово, означающее «Время».",
+    "gameType": "wordle",
+    "targetWordId": "w17",
+    "requiredXpToUnlock": 960,
+    "xpReward": 40,
+    "config": { "wordleTargetWord": "ВАҠЫТ" }
+  },
+  {
+    "id": "level-13",
+    "stage": 4,
+    "levelNumber": 13,
+    "title": "Уровень 13: Планы на день",
+    "topicLabel": "Этап 4 • Конструктор фраз",
+    "description": "Соберите предложения о времени суток и распорядке дня.",
+    "gameType": "sentence-builder",
+    "requiredXpToUnlock": 1080,
+    "xpReward": 45,
+    "config": {
+      "exercises": [
+        {
+          "id": "lvl13-ex1",
+          "type": "sentence-builder",
+          "question": "Соберите: «Завтра будет новый урок»",
+          "targetWordId": "w38",
+          "options": ["була.", "Иртәгә", "дәрес", "яңы"],
+          "correctAnswer": "Иртәгә яңы дәрес була."
+        },
+        {
+          "id": "lvl13-ex2",
+          "type": "sentence-builder",
+          "question": "Соберите: «Вчера мы гуляли в городе»",
+          "targetWordId": "w39",
+          "options": ["йөрөнөк.", "Кисә", "ҡалала", "беҙ"],
+          "correctAnswer": "Кисә беҙ ҡалала йөрөнөк."
+        }
+      ]
+    }
+  },
+  {
+    "id": "level-14",
+    "stage": 4,
+    "levelNumber": 14,
+    "title": "Уровень 14: Календарь и сутки",
+    "topicLabel": "Этап 4 • Филворд 8×8",
+    "description": "Большая сетка: найдите 5 слов о времени и частях суток.",
+    "gameType": "word-search",
+    "requiredXpToUnlock": 1200,
+    "xpReward": 50,
+    "config": {
+      "wordSearchWords": ["ВАҠЫТ", "БӨГӨН", "КИСӘ", "ИРТӘН", "КИСЕН"],
+      "wordSearchGridSize": 8
+    }
+  },
+  {
+    "id": "level-15",
+    "stage": 5,
+    "levelNumber": 15,
+    "title": "Уровень 15: Природа Башкортостана",
+    "topicLabel": "Этап 5 • Wordle",
+    "description": "Отгадайте слово из 5 букв («Река» по-башкирски).",
+    "gameType": "wordle",
+    "targetWordId": "w45",
+    "requiredXpToUnlock": 1330,
+    "xpReward": 45,
+    "config": { "wordleTargetWord": "ЙЫЛҒА" }
+  },
+  {
+    "id": "level-16",
+    "stage": 5,
+    "levelNumber": 16,
+    "title": "Уровень 16: Родной край",
+    "topicLabel": "Этап 5 • Филворд 8×8",
+    "description": "Найдите в сетке 5 слов о городе, деревне и природе.",
+    "gameType": "word-search",
+    "requiredXpToUnlock": 1460,
+    "xpReward": 50,
+    "config": {
+      "wordSearchWords": ["ҠАЛА", "АУЫЛ", "ЙЫЛҒА", "УРМАН", "СӘСКӘ"],
+      "wordSearchGridSize": 8
+    }
+  },
+  {
+    "id": "level-17",
+    "stage": 5,
+    "levelNumber": 17,
+    "title": "Уровень 17: Летняя погода",
+    "topicLabel": "Этап 5 • Wordle",
+    "description": "Угадайте башкирское слово, означающее «Дождь».",
+    "gameType": "wordle",
+    "targetWordId": "w48",
+    "requiredXpToUnlock": 1600,
+    "xpReward": 45,
+    "config": { "wordleTargetWord": "ЯМҒЫР" }
+  },
+  {
+    "id": "level-18",
+    "stage": 6,
+    "levelNumber": 18,
+    "title": "Уровень 18: Учёба и традиции",
+    "topicLabel": "Этап 6 • Филворд 8×8",
+    "description": "Найдите слова, связанные со знаниями, школой и культурой.",
+    "gameType": "word-search",
+    "requiredXpToUnlock": 1750,
+    "xpReward": 55,
+    "config": {
+      "wordSearchWords": ["КИТАП", "ДӘРЕС", "БЕЛЕМ", "МӘКТӘП", "ҠУРАЙ"],
+      "wordSearchGridSize": 8
+    }
+  },
+  {
+    "id": "level-19",
+    "stage": 6,
+    "levelNumber": 19,
+    "title": "Уровень 19: Живая речь",
+    "topicLabel": "Этап 6 • Конструктор фраз",
+    "description": "Соберите развёрнутые предложения об учёбе и культуре.",
+    "gameType": "sentence-builder",
+    "requiredXpToUnlock": 1900,
+    "xpReward": 55,
+    "config": {
+      "exercises": [
+        {
+          "id": "lvl19-ex1",
+          "type": "sentence-builder",
+          "question": "Соберите: «Урок башкирского языка начался»",
+          "targetWordId": "w14",
+          "options": ["теле", "Башҡорт", "башланды.", "дәресе"],
+          "correctAnswer": "Башҡорт теле дәресе башланды."
+        },
+        {
+          "id": "lvl19-ex2",
+          "type": "sentence-builder",
+          "question": "Соберите: «Мелодия курая согревает душу»",
+          "targetWordId": "w51",
+          "options": ["йылыта.", "Ҡурай", "күңелде", "моңо"],
+          "correctAnswer": "Ҡурай моңо күңелде йылыта."
+        }
+      ]
+    }
+  },
+  {
+    "id": "level-20",
+    "stage": 6,
+    "levelNumber": 20,
+    "title": "Уровень 20: Итоговое испытание",
+    "topicLabel": "Этап 6 • Финальный Wordle",
+    "description": "Финал первого большого курса: угадайте слово «Знание».",
+    "gameType": "wordle",
+    "targetWordId": "w15",
+    "requiredXpToUnlock": 2050,
+    "xpReward": 70,
+    "config": { "wordleTargetWord": "БЕЛЕМ" }
+  }
+]

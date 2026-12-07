@@ -9,71 +9,80 @@ export type TopicCategory =
   | 'numbers'      // Числа и время
   | 'food'         // Еда
   | 'shopping'     // Покупки
-  | 'city'         // Город и транспорт
+  | 'city'         // Город и природа
   | 'university'   // Университет
   | 'daily';       // Повседневное общение
+
+// Этап (глава) курса с растущей сложностью
+export interface Stage {
+  id: number;
+  title: string;
+  description: string;
+}
 
 // Слово в словаре и уроках
 export interface Word {
   id: string;
-  bashkir: string;          // Написание на башкирском
-  russian: string;          // Перевод
-  transcription?: string;   // Транскрипция
-  exampleBashkir: string;   // Пример употребления
-  exampleRussian: string;   // Перевод примера
+  stage?: number;
+  bashkir: string;
+  russian: string;
+  transcription?: string;
+  exampleBashkir: string;
+  exampleRussian: string;
   topic: TopicCategory;
   difficulty: DifficultyLevel;
-  audioUrl?: string;        // Опционально для расширения
+  audioUrl?: string;
 }
 
 // Упражнение внутри урока или уровня
 export type ExerciseType =
-  | 'multiple-choice'       // Выбор правильного перевода
-  | 'matching'              // Сопоставление пар
-  | 'sentence-builder'      // Конструктор предложений / слов
-  | 'wordle'                // Wordle
-  | 'word-search';          // Филворд
+  | 'multiple-choice'
+  | 'matching'
+  | 'sentence-builder'
+  | 'wordle'
+  | 'word-search';
 
 export interface Exercise {
   id: string;
   type: ExerciseType;
   question: string;
-  targetWordId?: string;    // Связь со словом для статистики повторений
-  options?: string[];       // Варианты ответа или слова для сборки
-  correctAnswer: string;    // Правильный ответ
-  explanation?: string;     // Пояснение правила
+  targetWordId?: string;
+  options?: string[];
+  correctAnswer: string;
+  explanation?: string;
 }
 
 // Урок в каталоге
 export interface Lesson {
   id: string;
+  stage?: number;
   title: string;
   topic: TopicCategory;
   topicLabel: string;
   difficulty: DifficultyLevel;
   description: string;
-  wordIds: string[];        // Список ID слов, изучаемых в уроке
-  exercises: Exercise[];    // Проверочные упражнения в конце урока
-  xpReward: number;         // Количество XP за урок
+  wordIds: string[];
+  exercises: Exercise[];
+  xpReward: number;
 }
 
 // Уровень на игровой карте
 export interface GameLevel {
   id: string;
-  levelNumber: number;      // От 1 до 10
+  stage?: number;
+  levelNumber: number;
   title: string;
   topicLabel: string;
   description: string;
   gameType: ExerciseType;
-  targetWordId?: string;    // Целевое слово уровня для SM-2 и изученных слов
+  targetWordId?: string;
   requiredXpToUnlock: number;
   xpReward: number;
-  // Конфигурация конкретной игры на этом уровне
   config: {
-    wordleTargetWord?: string;       // Слово из 5 букв для Wordle
-    wordSearchWords?: string[];      // Слова для филворда
-    wordSearchGridSize?: number;     // Размер сетки
-    exercises?: Exercise[];          // Задания для смешанных уровней
+    wordleTargetWord?: string;
+    wordSearchWords?: string[];
+    wordSearchGridSize?: number;
+    exercises?: Exercise[];
   };
 }
 
@@ -87,12 +96,13 @@ export interface StoryQuestion {
 
 export interface Story {
   id: string;
+  stage?: number;
   title: string;
   topicLabel: string;
   difficulty: DifficultyLevel;
   bashkirText: string;
   russianTranslation: string;
-  vocabularyMap: Record<string, string>; // Слово из текста - перевод по клику
+  vocabularyMap: Record<string, string>;
   questions: StoryQuestion[];
   xpReward: number;
 }
@@ -100,13 +110,13 @@ export interface Story {
 // Попытка выполнения задания (лог для статистики и SM-2)
 export interface Attempt {
   id: string;
-  timestamp: string;        // ISO дата
-  itemId: string;           // ID урока, игры или истории
-  wordId?: string;          // ID проверяемого слова
+  timestamp: string;
+  itemId: string;
+  wordId?: string;
   exerciseType: ExerciseType | 'story-quiz';
   userAnswer: string;
   isCorrect: boolean;
-  responseTimeMs: number;   // Время ответа в мс
+  responseTimeMs: number;
 }
 
 // Статус интервального повторения слова
@@ -115,10 +125,10 @@ export interface WordReview {
   attemptsCount: number;
   correctCount: number;
   incorrectCount: number;
-  lastReviewedAt: string;   // ISO дата
-  nextReviewAt: string;     // Когда нужно повторить
-  easeFactor: number;       // Коэффициент лёгкости (по умолчанию 2.5)
-  intervalDays: number;     // Текущий интервал в днях
+  lastReviewedAt: string;
+  nextReviewAt: string;
+  easeFactor: number;
+  intervalDays: number;
   status: 'new' | 'learning' | 'review' | 'mastered';
 }
 
@@ -129,7 +139,7 @@ export interface Achievement {
   description: string;
   iconName: string;
   conditionType: 'words_learned' | 'xp_earned' | 'streak_days' | 'games_won';
-  threshold: number;        // Например, 10 слов или 100 XP
+  threshold: number;
 }
 
 // Профиль пользователя и его прогресс
@@ -140,7 +150,7 @@ export interface UserProfile {
   level: number;
   xp: number;
   streakDays: number;
-  lastActiveDate: string;   // YYYY-MM-DD для расчёта серии дней
+  lastActiveDate: string;
   learnedWordIds: string[];
   favoriteWordIds: string[];
   completedLessonIds: string[];
