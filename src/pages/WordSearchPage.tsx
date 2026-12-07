@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link } from 'react-router-dom';
-import { ArrowLeft, RotateCcw, CheckCircle2, Sparkles } from 'lucide-react';
+import { ArrowLeft, RotateCcw, CheckCircle2, Sparkles, X } from 'lucide-react';
 import { learningService } from '../services/learningService';
 import {
   generateWordSearchGrid,
@@ -19,7 +19,7 @@ export const WordSearchPage: React.FC = () => {
 
   const [targetWords, setTargetWords] = useState<string[]>(DEFAULT_WORDS);
   const [puzzle, setPuzzle] = useState<GeneratedWordSearch | null>(null);
-  const [selectedCells, setSelectedCells] = useState<string[]>([]); // ключи вида "r-c"
+  const [selectedCells, setSelectedCells] = useState<string[]>([]);
   const [foundWords, setFoundWords] = useState<string[]>([]);
   const [foundCellKeys, setFoundCellKeys] = useState<Set<string>>(new Set());
   const [startTime, setStartTime] = useState<number>(Date.now());
@@ -72,18 +72,21 @@ export const WordSearchPage: React.FC = () => {
 
   const isGameComplete = foundWords.length === targetWords.length;
 
+  const selectedWord = selectedCells
+    .map((k) => {
+      const [r, c] = k.split('-').map(Number);
+      return puzzle.grid[r][c];
+    })
+    .join('');
+
   const handleCellClick = (r: number, c: number) => {
     if (isGameComplete) return;
     const key = `${r}-${c}`;
 
-    let nextSelected: string[];
-    if (selectedCells.includes(key)) {
-      nextSelected = selectedCells.filter((k) => k !== key);
-    } else {
-      nextSelected = [...selectedCells, key];
-    }
+    const nextSelected = selectedCells.includes(key)
+      ? selectedCells.filter((k) => k !== key)
+      : [...selectedCells, key];
 
-    // Собираем слово из выбранных клеток
     const currentString = nextSelected
       .map((k) => {
         const [row, col] = k.split('-').map(Number);
@@ -91,7 +94,6 @@ export const WordSearchPage: React.FC = () => {
       })
       .join('');
 
-    // Проверяем, совпадает ли собранная последовательность с одним из искомых слов
     if (targetWords.includes(currentString) && !foundWords.includes(currentString)) {
       const updatedFound = [...foundWords, currentString];
       setFoundWords(updatedFound);
@@ -101,7 +103,6 @@ export const WordSearchPage: React.FC = () => {
       setFoundCellKeys(updatedKeys);
       setSelectedCells([]);
 
-      // Если найдены все слова — фиксируем победу и начисляем XP
       if (updatedFound.length === targetWords.length) {
         const responseTimeMs = Date.now() - startTime;
         learningService.recordAttempt({
@@ -115,7 +116,6 @@ export const WordSearchPage: React.FC = () => {
           level?.id || 'level-3',
           level?.xpReward || 60
         );
-        window.dispatchEvent(new Event('bashkir-progress-updated'));
       }
     } else {
       setSelectedCells(nextSelected);
@@ -123,7 +123,7 @@ export const WordSearchPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-5xl space-y-6">
       <div className="flex items-center justify-between">
         <Link
           to="/games"
@@ -133,8 +133,9 @@ export const WordSearchPage: React.FC = () => {
           На игровую карту
         </Link>
         <button
+          type="button"
           onClick={initPuzzle}
-          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D5D2C8] bg-white px-3.5 py-1.5 text-xs font-semibold text-[#1F2924] hover:bg-[#EAE7DF]"
+          className="inline-flex items-center gap-1.5 rounded-xl border border-[#D5D2C8] bg-white px-3.5 py-2 text-xs font-semibold text-[#1F2924] transition hover:border-[#2D4F3E] hover:bg-[#F7F6F2]"
         >
           <RotateCcw className="h-3.5 w-3.5" />
           Перезапустить сетку
@@ -147,7 +148,7 @@ export const WordSearchPage: React.FC = () => {
           <h1 className="text-xl font-bold text-[#1F2924] mb-1">
             Филворд {level ? `• ${level.title}` : ''}
           </h1>
-          <p className="text-xs text-[#5A655E] mb-4">
+          <p className="text-xs text-[#5A655E] mb-5">
             Нажимайте на буквы по порядку (по горизонтали или вертикали), чтобы выделить башкирское слово
           </p>
 
@@ -176,7 +177,7 @@ export const WordSearchPage: React.FC = () => {
                     key={key}
                     type="button"
                     onClick={() => handleCellClick(rIdx, cIdx)}
-                    className={`flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl border text-base font-bold transition ${cellClass}`}
+                    className={`flex h-10 w-10 sm:h-12 sm:w-12 items-center justify-center rounded-xl border text-base font-bold transition ${cellClass}`}
                   >
                     {letter}
                   </button>
@@ -186,21 +187,20 @@ export const WordSearchPage: React.FC = () => {
           </div>
 
           {selectedCells.length > 0 && (
-            <div className="mt-4 flex items-center justify-center gap-3">
-              <span className="text-xs font-semibold text-[#2D4F3E]">
-                Выбрано:{' '}
-                {selectedCells
-                  .map((k) => {
-                    const [r, c] = k.split('-').map(Number);
-                    return puzzle.grid[r][c];
-                  })
-                  .join('')}
+            <div className="mt-5 inline-flex flex-wrap items-center justify-center gap-3 rounded-2xl border border-[#E2E0D8] bg-[#F7F6F2] px-4 py-2.5">
+              <span className="text-xs font-medium text-[#5A655E]">
+                Выбрано:
+                <strong className="ml-1.5 tracking-wider text-sm text-[#2D4F3E]">
+                  {selectedWord}
+                </strong>
               </span>
               <button
+                type="button"
                 onClick={() => setSelectedCells([])}
-                className="text-xs text-red-700 underline"
+                className="inline-flex items-center gap-1 rounded-xl border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-700 shadow-2xs transition hover:border-red-300 hover:bg-red-50"
               >
-                Сбросить выделение
+                <X className="h-3.5 w-3.5" />
+                Снять выделение
               </button>
             </div>
           )}
@@ -249,7 +249,7 @@ export const WordSearchPage: React.FC = () => {
               </p>
               <Link
                 to="/games"
-                className="mt-2 inline-block w-full rounded-xl bg-[#2D4F3E] py-2 text-xs font-semibold text-white"
+                className="mt-2 inline-block w-full rounded-xl bg-[#2D4F3E] py-2 text-xs font-semibold text-white hover:bg-[#223C2F]"
               >
                 Вернуться на карту уровней
               </Link>

@@ -3,27 +3,27 @@ export const BASHKIR_SPECIAL_LETTERS = ['Ә', 'Ө', 'Ү', 'Ғ', 'Ҡ', 'Ң', 'Ҙ'
 export type DifficultyLevel = 'A1' | 'A2' | 'B1';
 
 export type TopicCategory =
-  | 'greetings'   // Приветствия
+  | 'greetings'    // Приветствия
   | 'acquaintance' // Знакомство
-  | 'family'      // Семья
-  | 'numbers'     // Числа и время
-  | 'food'        // Еда
-  | 'shopping'    // Покупки
-  | 'city'        // Город и транспорт
-  | 'university'  // Университет
-  | 'daily';      // Повседневное общение
+  | 'family'       // Семья
+  | 'numbers'      // Числа и время
+  | 'food'         // Еда
+  | 'shopping'     // Покупки
+  | 'city'         // Город и транспорт
+  | 'university'   // Университет
+  | 'daily';       // Повседневное общение
 
 // Слово в словаре и уроках
 export interface Word {
   id: string;
-  bashkir: string;          // Написание на башкирском 
-  russian: string;          // Перевод 
-  transcription?: string;   // Транскрипция 
+  bashkir: string;          // Написание на башкирском
+  russian: string;          // Перевод
+  transcription?: string;   // Транскрипция
   exampleBashkir: string;   // Пример употребления
   exampleRussian: string;   // Перевод примера
   topic: TopicCategory;
   difficulty: DifficultyLevel;
-  audioUrl?: string;        // Опционально для расширения мб
+  audioUrl?: string;        // Опционально для расширения
 }
 
 // Упражнение внутри урока или уровня
@@ -41,7 +41,7 @@ export interface Exercise {
   targetWordId?: string;    // Связь со словом для статистики повторений
   options?: string[];       // Варианты ответа или слова для сборки
   correctAnswer: string;    // Правильный ответ
-  explanation?: string;     // Пояснение правила 
+  explanation?: string;     // Пояснение правила
 }
 
 // Урок в каталоге
@@ -49,15 +49,15 @@ export interface Lesson {
   id: string;
   title: string;
   topic: TopicCategory;
-  topicLabel: string;      
+  topicLabel: string;
   difficulty: DifficultyLevel;
   description: string;
-  wordIds: string[];        // Список ID слов изучаемых в уроке
+  wordIds: string[];        // Список ID слов, изучаемых в уроке
   exercises: Exercise[];    // Проверочные упражнения в конце урока
-  xpReward: number;         // Количество хр за урок
+  xpReward: number;         // Количество XP за урок
 }
 
-// Уровень на игровой карте 
+// Уровень на игровой карте
 export interface GameLevel {
   id: string;
   levelNumber: number;      // От 1 до 10
@@ -65,13 +65,14 @@ export interface GameLevel {
   topicLabel: string;
   description: string;
   gameType: ExerciseType;
+  targetWordId?: string;    // Целевое слово уровня для SM-2 и изученных слов
   requiredXpToUnlock: number;
   xpReward: number;
   // Конфигурация конкретной игры на этом уровне
   config: {
     wordleTargetWord?: string;       // Слово из 5 букв для Wordle
     wordSearchWords?: string[];      // Слова для филворда
-    wordSearchGridSize?: number;     // Размер сетки 
+    wordSearchGridSize?: number;     // Размер сетки
     exercises?: Exercise[];          // Задания для смешанных уровней
   };
 }
@@ -96,19 +97,19 @@ export interface Story {
   xpReward: number;
 }
 
-// Попытка выполнения задания (Лог для статистики и будущего ML мб)
+// Попытка выполнения задания (лог для статистики и SM-2)
 export interface Attempt {
   id: string;
   timestamp: string;        // ISO дата
   itemId: string;           // ID урока, игры или истории
-  wordId?: string;          // ID проверяемого слова 
+  wordId?: string;          // ID проверяемого слова
   exerciseType: ExerciseType | 'story-quiz';
   userAnswer: string;
   isCorrect: boolean;
-  responseTimeMs: number;   // Время ответа в мс (важо для ML!)
+  responseTimeMs: number;   // Время ответа в мс
 }
 
-// Статус интервального повторения слова 
+// Статус интервального повторения слова
 export interface WordReview {
   wordId: string;
   attemptsCount: number;
@@ -121,7 +122,7 @@ export interface WordReview {
   status: 'new' | 'learning' | 'review' | 'mastered';
 }
 
-// Достижение 
+// Достижение
 export interface Achievement {
   id: string;
   title: string;
@@ -135,10 +136,11 @@ export interface Achievement {
 export interface UserProfile {
   id: string;
   name: string;
+  email?: string;
   level: number;
   xp: number;
   streakDays: number;
-  lastActiveDate: string;   // год-мес-день для расчёта серии дней
+  lastActiveDate: string;   // YYYY-MM-DD для расчёта серии дней
   learnedWordIds: string[];
   favoriteWordIds: string[];
   completedLessonIds: string[];

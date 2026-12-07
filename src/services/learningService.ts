@@ -49,29 +49,42 @@ const STORAGE_KEYS = {
   AUTH_EMAIL: 'bashkir_app_user_email_v1',
 };
 
-// Автоматически определяем адрес API:
-// - при `npm run dev` (порт 5173) обращаемся напрямую к FastAPI на 8000
-// - при запуске через Docker + Nginx (порт 8080) работаем через прокси `/api`
 const API_BASE =
   (import.meta as unknown as { env?: Record<string, string> }).env?.VITE_API_URL ||
   (typeof window !== 'undefined' && window.location.port === '5173'
     ? 'http://localhost:8000/api'
     : '/api');
 
-const DEFAULT_PROFILE: UserProfile = {
-  id: '00000000-0000-0000-0000-000000000001',
-  name: 'Уҡыусы (Гость)',
-  level: 1,
-  xp: 0,
-  streakDays: 1,
-  lastActiveDate: new Date().toISOString().split('T')[0],
-  learnedWordIds: [],
-  favoriteWordIds: [],
-  completedLessonIds: [],
-  completedGameLevelIds: [],
-  completedStoryIds: [],
-  unlockedAchievementIds: [],
-};
+function createDefaultProfile(): UserProfile {
+  return {
+    id: '00000000-0000-0000-0000-000000000001',
+    name: 'Уҡыусы (Гость)',
+    level: 1,
+    xp: 0,
+    streakDays: 1,
+    lastActiveDate: new Date().toISOString().split('T')[0],
+    learnedWordIds: [],
+    favoriteWordIds: [],
+    completedLessonIds: [],
+    completedGameLevelIds: [],
+    completedStoryIds: [],
+    unlockedAchievementIds: [],
+  };
+}
+
+// Последовательная очередь фоновой синхронизации с бэкендом,
+// чтобы GET /profile не обгонял POST /complete или POST /attempts
+let pendingSync: Promise<void> = Promise.resolve();
+
+function enqueueSync(task: () => Promise<unknown>): void {
+  pendingSync = pendingSync
+    .then(async () => {
+      await task();
+    })
+    .catch((err) => {
+      console.warn('[learningService sync error]:', err);
+    });
+}
 
 function notifyProgressUpdated() {
   if (typeof window !== 'undefined') {
@@ -118,11 +131,6 @@ async function apiRequest<T>(path: string, options: RequestInit = {}): Promise<T
   return (await res.json()) as T;
 }
 
-/**
- * Пробует получить данные из FastAPI + PostgreSQL.
- * Если бэкенд недоступен (например, статический хостинг Vercel), мягко откатывается на localStorage.
- * Если включена симуляция ошибки («Тест API»), честно выбрасывает ошибку для ErrorState.
- */
 async function fetchWithFallback<T>(apiFn: () => Promise<T>, fallbackFn: () => T): Promise<T> {
   const shouldFail = localStorage.getItem(STORAGE_KEYS.SIMULATE_ERROR) === 'true';
   if (shouldFail) {
@@ -134,6 +142,25 @@ async function fetchWithFallback<T>(apiFn: () => Promise<T>, fallbackFn: () => T
     return await apiFn();
   } catch {
     return fallbackFn();
+  }
+}
+
+function ensureLocalWordReview(wordId: string): void {
+  const reviews = learningService.getReviewsSync();
+  if (!reviews[wordId]) {
+    const now = new Date().toISOString();
+    reviews[wordId] = {
+      wordId,
+      attemptsCount: 1,
+      correctCount: 1,
+      incorrectCount: 0,
+      lastReviewedAt: now,
+      nextReviewAt: now,
+      easeFactor: 2.5,
+      intervalDays: 1,
+      status: 'learning',
+    };
+    localStorage.setItem(STORAGE_KEYS.REVIEWS, JSON.stringify(reviews));
   }
 }
 
@@ -235,9 +262,10 @@ export const learningService = {
     notifyProgressUpdated();
   },
 
-  // === РЕЙТИНГ (ПО УРОВНЮ И ПО СТРАЙКУ) ===
+  // === РЕЙТИНГ ===
 
   async fetchLeaderboard(sortBy: 'level' | 'streak' = 'level'): Promise<LeaderboardResponse> {
+    await pendingSync;
     return fetchWithFallback(
       () => apiRequest<LeaderboardResponse>(`/leaderboard?sort_by=${sortBy}`),
       () => buildFallbackLeaderboard(sortBy)
@@ -250,22 +278,46 @@ export const learningService = {
     try {
       const raw = localStorage.getItem(STORAGE_KEYS.PROFILE);
       if (!raw) {
-        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(DEFAULT_PROFILE));
-        return DEFAULT_PROFILE;
+        const fresh = createDefaultProfile();
+        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(fresh));
+        return fresh;
       }
       return JSON.parse(raw) as UserProfile;
     } catch {
-      return DEFAULT_PROFILE;
+      return createDefaultProfile();
     }
   },
 
+  async fetchProfile(): Promise<UserProfile> {
+    await pendingSync;
+    return fetchWithFallback(
+      async () => {
+        const profile = await apiRequest<UserProfile>('/profile');
+        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
+        notifyProgressUpdated();
+        return profile;
+      },
+      () => this.getProfileSync()
+    );
+  },
+
   saveProfileSync(profile: UserProfile): UserProfile {
+    let prevName: string | null = null;
+    try {
+      const prevRaw = localStorage.getItem(STORAGE_KEYS.PROFILE);
+      if (prevRaw) {
+        prevName = (JSON.parse(prevRaw) as UserProfile).name;
+      }
+    } catch {
+      prevName = null;
+    }
+
     profile.level = Math.floor(profile.xp / 100) + 1;
 
     const today = new Date().toISOString().split('T')[0];
     if (profile.lastActiveDate !== today) {
-      const lastDate = new Date(profile.lastActiveDate);
-      const currDate = new Date(today);
+      const lastDate = new Date(`${profile.lastActiveDate}T00:00:00`);
+      const currDate = new Date(`${today}T00:00:00`);
       const diffDays = Math.round(
         (currDate.getTime() - lastDate.getTime()) / (1000 * 60 * 60 * 24)
       );
@@ -276,6 +328,11 @@ export const learningService = {
       }
       profile.lastActiveDate = today;
     }
+
+    const validAchIds = new Set(INITIAL_ACHIEVEMENTS.map((a) => a.id));
+    profile.unlockedAchievementIds = profile.unlockedAchievementIds.filter((id) =>
+      validAchIds.has(id)
+    );
 
     for (const ach of INITIAL_ACHIEVEMENTS) {
       if (profile.unlockedAchievementIds.includes(ach.id)) continue;
@@ -299,11 +356,15 @@ export const learningService = {
     localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
     notifyProgressUpdated();
 
-    // Фоновая синхронизация имени профиля с PostgreSQL
-    apiRequest('/profile', {
-      method: 'PATCH',
-      body: JSON.stringify({ name: profile.name }),
-    }).catch(() => {});
+    // Отправляем PATCH только если имя действительно изменилось
+    if (prevName !== null && prevName !== profile.name) {
+      enqueueSync(() =>
+        apiRequest('/profile', {
+          method: 'PATCH',
+          body: JSON.stringify({ name: profile.name }),
+        })
+      );
+    }
 
     return profile;
   },
@@ -329,6 +390,7 @@ export const learningService = {
   // === ЧТЕНИЕ ДАННЫХ (FASTAPI + POSTGRESQL С FALLBACK) ===
 
   async fetchDashboardData() {
+    await pendingSync;
     return fetchWithFallback(
       async () => {
         const [profile, lessons, gameLevels, dictionary, recommendations] = await Promise.all([
@@ -459,7 +521,7 @@ export const learningService = {
     );
   },
 
-  // === ЗАПИСЬ ДЕЙСТВИЙ (ОПТИМИСТИЧНОЕ ОБНОВЛЕНИЕ + СИНХРОНИЗАЦИЯ С FASTAPI) ===
+  // === ЗАПИСЬ ДЕЙСТВИЙ (ОПТИМИСТИЧНОЕ ОБНОВЛЕНИЕ + ОЧЕРЕДЬ СИНХРОНИЗАЦИИ) ===
 
   toggleFavoriteWord(wordId: string): UserProfile {
     const profile = this.getProfileSync();
@@ -469,7 +531,7 @@ export const learningService = {
       : [...profile.favoriteWordIds, wordId];
     const saved = this.saveProfileSync(profile);
 
-    apiRequest(`/favorites/${wordId}`, { method: 'POST' }).catch(() => {});
+    enqueueSync(() => apiRequest(`/favorites/${wordId}`, { method: 'POST' }));
     return saved;
   },
 
@@ -479,9 +541,10 @@ export const learningService = {
       profile.learnedWordIds.push(wordId);
       profile.xp += 10;
     }
+    ensureLocalWordReview(wordId);
     const saved = this.saveProfileSync(profile);
 
-    apiRequest(`/words/${wordId}/learn`, { method: 'POST' }).catch(() => {});
+    enqueueSync(() => apiRequest(`/words/${wordId}/learn`, { method: 'POST' }));
     return saved;
   },
 
@@ -513,7 +576,6 @@ export const learningService = {
       localStorage.setItem(STORAGE_KEYS.REVIEWS, JSON.stringify(reviews));
     }
 
-    // Отправляем попытку в PostgreSQL через FastAPI
     const body: Record<string, unknown> = {
       wordId: params.wordId ?? null,
       exerciseType: params.exerciseType,
@@ -525,10 +587,12 @@ export const learningService = {
     else if (params.itemId.startsWith('level-')) body.gameLevelId = params.itemId;
     else if (params.itemId.startsWith('story-')) body.storyId = params.itemId;
 
-    apiRequest('/attempts', {
-      method: 'POST',
-      body: JSON.stringify(body),
-    }).catch(() => {});
+    enqueueSync(() =>
+      apiRequest('/attempts', {
+        method: 'POST',
+        body: JSON.stringify(body),
+      })
+    );
   },
 
   completeLesson(lessonId: string, xpReward: number, learnedWordIds: string[]): UserProfile {
@@ -541,13 +605,20 @@ export const learningService = {
       if (!profile.learnedWordIds.includes(wId)) {
         profile.learnedWordIds.push(wId);
       }
+      ensureLocalWordReview(wId);
     }
     const saved = this.saveProfileSync(profile);
 
-    apiRequest('/complete', {
-      method: 'POST',
-      body: JSON.stringify({ targetType: 'lesson', targetId: lessonId }),
-    }).catch(() => {});
+    enqueueSync(async () => {
+      const resp = await apiRequest<{ profile?: UserProfile }>('/complete', {
+        method: 'POST',
+        body: JSON.stringify({ targetType: 'lesson', targetId: lessonId }),
+      });
+      if (resp?.profile) {
+        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(resp.profile));
+        notifyProgressUpdated();
+      }
+    });
 
     return saved;
   },
@@ -558,12 +629,51 @@ export const learningService = {
       profile.completedGameLevelIds.push(levelId);
       profile.xp += xpReward;
     }
+
+    const level = INITIAL_GAME_LEVELS.find((l) => l.id === levelId);
+    const levelWordIds = new Set<string>();
+
+    if (level?.targetWordId) {
+      levelWordIds.add(level.targetWordId);
+    }
+    if (level?.config.wordleTargetWord) {
+      const targetUpper = level.config.wordleTargetWord.toUpperCase();
+      const matched = INITIAL_WORDS.find((w) => w.bashkir.toUpperCase() === targetUpper);
+      if (matched) levelWordIds.add(matched.id);
+    }
+    if (level?.config.wordSearchWords) {
+      for (const wordText of level.config.wordSearchWords) {
+        const matched = INITIAL_WORDS.find(
+          (w) => w.bashkir.toUpperCase() === wordText.toUpperCase()
+        );
+        if (matched) levelWordIds.add(matched.id);
+      }
+    }
+    if (level?.config.exercises) {
+      for (const ex of level.config.exercises) {
+        if (ex.targetWordId) levelWordIds.add(ex.targetWordId);
+      }
+    }
+
+    for (const wId of levelWordIds) {
+      if (!profile.learnedWordIds.includes(wId)) {
+        profile.learnedWordIds.push(wId);
+      }
+      ensureLocalWordReview(wId);
+    }
+
     const saved = this.saveProfileSync(profile);
 
-    apiRequest('/complete', {
-      method: 'POST',
-      body: JSON.stringify({ targetType: 'game_level', targetId: levelId }),
-    }).catch(() => {});
+    enqueueSync(async () => {
+      const resp = await apiRequest<{ profile?: UserProfile }>('/complete', {
+        method: 'POST',
+        body: JSON.stringify({ targetType: 'game_level', targetId: levelId }),
+      });
+      if (resp?.profile) {
+        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(resp.profile));
+        notifyProgressUpdated();
+      }
+    });
 
     return saved;
   },
@@ -576,10 +686,16 @@ export const learningService = {
     }
     const saved = this.saveProfileSync(profile);
 
-    apiRequest('/complete', {
-      method: 'POST',
-      body: JSON.stringify({ targetType: 'story', targetId: storyId }),
-    }).catch(() => {});
+    enqueueSync(async () => {
+      const resp = await apiRequest<{ profile?: UserProfile }>('/complete', {
+        method: 'POST',
+        body: JSON.stringify({ targetType: 'story', targetId: storyId }),
+      });
+      if (resp?.profile) {
+        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(resp.profile));
+        notifyProgressUpdated();
+      }
+    });
 
     return saved;
   },
@@ -593,17 +709,23 @@ export const learningService = {
       const review = reviews[word.id];
       if (review) {
         const urgency = calculateReviewUrgency(review);
-        if (review.incorrectCount > 0 || review.status === 'review' || urgency > 0.5) {
+        if (
+          review.incorrectCount > 0 ||
+          review.status === 'review' ||
+          review.status === 'learning' ||
+          urgency > 0.5
+        ) {
           reviewItems.push({ word, review, urgency });
         }
       } else if (profile.learnedWordIds.includes(word.id)) {
+        const now = new Date().toISOString();
         const defaultReview: WordReview = {
           wordId: word.id,
           attemptsCount: 0,
           correctCount: 0,
           incorrectCount: 0,
-          lastReviewedAt: new Date().toISOString(),
-          nextReviewAt: new Date().toISOString(),
+          lastReviewedAt: now,
+          nextReviewAt: now,
           easeFactor: 2.5,
           intervalDays: 0,
           status: 'learning',
@@ -619,7 +741,7 @@ export const learningService = {
     localStorage.removeItem(STORAGE_KEYS.PROFILE);
     localStorage.removeItem(STORAGE_KEYS.ATTEMPTS);
     localStorage.removeItem(STORAGE_KEYS.REVIEWS);
-    apiRequest('/profile/reset', { method: 'POST' }).catch(() => {});
+    enqueueSync(() => apiRequest('/profile/reset', { method: 'POST' }));
     notifyProgressUpdated();
     return this.getProfileSync();
   },

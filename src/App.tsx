@@ -1,5 +1,5 @@
 import React, { Suspense, lazy } from 'react';
-import { HashRouter, Routes, Route } from 'react-router-dom';
+import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AppLayout } from './components/layout/AppLayout';
 import { LoadingState } from './components/common/AsyncStateView';
 import { DashboardPage } from './pages/DashboardPage';
@@ -12,7 +12,6 @@ import { StoriesPage } from './pages/StoriesPage';
 import { StoryPage } from './pages/StoryPage';
 import { DictionaryPage } from './pages/DictionaryPage';
 import { WordDetailPage } from './pages/WordDetailPage';
-import { StatisticsPage } from './pages/StatisticsPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { NotFoundPage } from './pages/NotFoundPage';
 
@@ -29,6 +28,7 @@ export function App() {
             <Route path="lessons" element={<LessonsPage />} />
             <Route path="lessons/:lessonId" element={<LessonPage />} />
             <Route path="games" element={<GamesPage />} />
+            <Route path="games/wordle" element={<WordlePage />} />
             <Route path="games/wordle/:levelId" element={<WordlePage />} />
             <Route path="games/word-search/:levelId" element={<WordSearchPage />} />
             <Route path="stories" element={<StoriesPage />} />
@@ -36,7 +36,7 @@ export function App() {
             <Route path="dictionary" element={<DictionaryPage />} />
             <Route path="dictionary/:wordId" element={<WordDetailPage />} />
             <Route path="leaderboard" element={<LeaderboardPage />} />
-            <Route path="statistics" element={<StatisticsPage />} />
+            <Route path="statistics" element={<Navigate to="/profile" replace />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="auth" element={<AuthPage />} />
             <Route path="*" element={<NotFoundPage />} />

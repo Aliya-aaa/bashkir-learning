@@ -22,17 +22,15 @@ export const LessonPage: React.FC = () => {
   const [lesson, setLesson] = useState<Lesson | null>(null);
   const [words, setWords] = useState<Word[]>([]);
 
-  // Вкладка: 'cards' (изучение карточек) или 'practice' (упражнения)
   const [mode, setMode] = useState<'cards' | 'practice' | 'completed'>('cards');
   const [currentWordIndex, setCurrentWordIndex] = useState(0);
   const [showTranslation, setShowTranslation] = useState(true);
 
   const [profile, setProfile] = useState(() => learningService.getProfileSync());
 
-  // Состояния для блока упражнений
   const [currentExIndex, setCurrentExIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState<string>('');
-  const [assembledWords, setAssembledWords] = useState<string[]>([]);
+  const [selectedChipIndices, setSelectedChipIndices] = useState<number[]>([]);
   const [feedback, setFeedback] = useState<{ isCorrect: boolean; message: string } | null>(
     null
   );
@@ -43,10 +41,20 @@ export const LessonPage: React.FC = () => {
     if (!lessonId) return;
     setLoading(true);
     setError(null);
+    setMode('cards');
+    setCurrentWordIndex(0);
+    setShowTranslation(true);
+    setCurrentExIndex(0);
+    setSelectedOption('');
+    setSelectedChipIndices([]);
+    setFeedback(null);
+    setCorrectAnswersCount(0);
+
     try {
       const result = await learningService.fetchLessonById(lessonId);
       if (!result) {
         setLesson(null);
+        setWords([]);
       } else {
         setLesson(result.lesson);
         setWords(result.words);
@@ -63,13 +71,18 @@ export const LessonPage: React.FC = () => {
   }, [loadLesson]);
 
   useEffect(() => {
+    const syncProfile = () => setProfile(learningService.getProfileSync());
+    window.addEventListener('bashkir-progress-updated', syncProfile);
+    return () => window.removeEventListener('bashkir-progress-updated', syncProfile);
+  }, []);
+
+  useEffect(() => {
     questionStartTimeRef.current = Date.now();
   }, [currentExIndex, mode]);
 
   if (loading) return <LoadingState lines={2} />;
   if (error) return <ErrorState message={error} onRetry={loadLesson} />;
 
-  // Обработка неизвестного ID урока (Пункт 5.2 ТЗ)
   if (!lesson || words.length === 0) {
     return (
       <EmptyState
@@ -81,55 +94,54 @@ export const LessonPage: React.FC = () => {
     );
   }
 
-  const currentWord = words[currentWordIndex];
+  const currentWord = words[currentWordIndex] ?? words[0];
   const isFavorite = profile.favoriteWordIds.includes(currentWord.id);
   const isLearned = profile.learnedWordIds.includes(currentWord.id);
 
   const handleToggleFavorite = () => {
     const updated = learningService.toggleFavoriteWord(currentWord.id);
     setProfile({ ...updated });
-    window.dispatchEvent(new Event('bashkir-progress-updated'));
   };
 
   const handleMarkLearned = () => {
     const updated = learningService.markWordAsLearned(currentWord.id);
     setProfile({ ...updated });
-    window.dispatchEvent(new Event('bashkir-progress-updated'));
   };
 
   // --- ЛОГИКА УПРАЖНЕНИЙ И КОНСТРУКТОРА ПРЕДЛОЖЕНИЙ ---
   const currentExercise = lesson.exercises[currentExIndex];
+  const assembledWords =
+    currentExercise?.options
+      ? selectedChipIndices.map((idx) => currentExercise.options![idx])
+      : [];
 
-  const handleWordChipClick = (wordChip: string) => {
-    if (feedback) return;
-    setAssembledWords((prev) => [...prev, wordChip]);
+  const currentAnswer =
+    currentExercise?.type === 'sentence-builder'
+      ? assembledWords.join(' ').trim()
+      : selectedOption.trim();
+
+  const handleWordChipClick = (chipIdx: number) => {
+    if (feedback || selectedChipIndices.includes(chipIdx)) return;
+    setSelectedChipIndices((prev) => [...prev, chipIdx]);
   };
 
-  const handleRemoveAssembledWord = (idx: number) => {
+  const handleRemoveAssembledWord = (posIdx: number) => {
     if (feedback) return;
-    setAssembledWords((prev) => prev.filter((_, i) => i !== idx));
+    setSelectedChipIndices((prev) => prev.filter((_, i) => i !== posIdx));
   };
 
   const handleCheckAnswer = () => {
-    if (!currentExercise || feedback) return;
-
-    const userAnswer =
-      currentExercise.type === 'sentence-builder'
-        ? assembledWords.join(' ').trim()
-        : selectedOption.trim();
-
-    if (!userAnswer) return;
+    if (!currentExercise || feedback || !currentAnswer) return;
 
     const isCorrect =
-      userAnswer.toLowerCase() === currentExercise.correctAnswer.toLowerCase();
+      currentAnswer.toLowerCase() === currentExercise.correctAnswer.toLowerCase();
     const responseTimeMs = Date.now() - questionStartTimeRef.current;
 
-    // Записываем попытку в сервис и обновляем алгоритм повторения SM-2
     learningService.recordAttempt({
       itemId: lesson.id,
       wordId: currentExercise.targetWordId,
       exerciseType: currentExercise.type,
-      userAnswer,
+      userAnswer: currentAnswer,
       isCorrect,
       responseTimeMs,
     });
@@ -151,26 +163,23 @@ export const LessonPage: React.FC = () => {
   const handleNextExercise = () => {
     setFeedback(null);
     setSelectedOption('');
-    setAssembledWords([]);
+    setSelectedChipIndices([]);
 
     if (currentExIndex + 1 < lesson.exercises.length) {
       setCurrentExIndex((i) => i + 1);
     } else {
-      // Завершаем урок и начисляем XP
       const updated = learningService.completeLesson(
         lesson.id,
         lesson.xpReward,
         lesson.wordIds
       );
       setProfile({ ...updated });
-      window.dispatchEvent(new Event('bashkir-progress-updated'));
       setMode('completed');
     }
   };
 
   return (
     <div className="mx-auto max-w-3xl space-y-6">
-      {/* Верхняя навигация урока */}
       <div className="flex items-center justify-between">
         <Link
           to="/lessons"
@@ -210,7 +219,6 @@ export const LessonPage: React.FC = () => {
         <h1 className="text-2xl font-bold text-[#1F2924]">{lesson.title}</h1>
       </div>
 
-      {/* РЕЖИМ 1: КАРТОЧКИ СЛОВ */}
       {mode === 'cards' && (
         <div className="rounded-3xl border border-[#E2E0D8] bg-white p-6 sm:p-8 shadow-2xs">
           <div className="flex items-center justify-between mb-6">
@@ -244,7 +252,6 @@ export const LessonPage: React.FC = () => {
             </div>
           </div>
 
-          {/* Центральная часть карточки */}
           <div className="my-6 rounded-2xl bg-[#F7F6F2] p-8 text-center">
             <div className="text-3xl sm:text-4xl font-bold text-[#2D4F3E] mb-2">
               {currentWord.bashkir}
@@ -276,7 +283,6 @@ export const LessonPage: React.FC = () => {
             )}
           </div>
 
-          {/* Кнопки переключения карточек */}
           <div className="flex items-center justify-between pt-2">
             <button
               onClick={() => setCurrentWordIndex((i) => Math.max(0, i - 1))}
@@ -315,7 +321,6 @@ export const LessonPage: React.FC = () => {
         </div>
       )}
 
-      {/* РЕЖИМ 2: ИНТЕРАКТИВНЫЕ УПРАЖНЕНИЯ ПО ТЕМЕ */}
       {mode === 'practice' && currentExercise && (
         <div className="rounded-3xl border border-[#E2E0D8] bg-white p-6 sm:p-8 shadow-2xs space-y-6">
           <div className="flex items-center justify-between text-xs font-semibold text-[#5A655E]">
@@ -334,7 +339,6 @@ export const LessonPage: React.FC = () => {
             {currentExercise.question}
           </h2>
 
-          {/* Вариант А: Выбор правильного ответа */}
           {currentExercise.type === 'multiple-choice' && currentExercise.options && (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {currentExercise.options.map((opt) => (
@@ -353,7 +357,6 @@ export const LessonPage: React.FC = () => {
             </div>
           )}
 
-          {/* Вариант Б: Конструктор башкирских предложений (Пункт 3.9 ТЗ) */}
           {currentExercise.type === 'sentence-builder' && currentExercise.options && (
             <div className="space-y-4">
               <div className="min-h-16 rounded-2xl border-2 border-dashed border-[#D5D2C8] bg-[#F7F6F2] p-4 flex flex-wrap items-center gap-2">
@@ -362,11 +365,12 @@ export const LessonPage: React.FC = () => {
                     Нажимайте на слова ниже в правильном порядке, чтобы собрать фразу...
                   </span>
                 ) : (
-                  assembledWords.map((w, idx) => (
+                  assembledWords.map((w, posIdx) => (
                     <button
-                      key={`${w}-${idx}`}
-                      onClick={() => handleRemoveAssembledWord(idx)}
-                      className="rounded-xl bg-[#2D4F3E] px-3 py-1.5 text-sm font-semibold text-white shadow-2xs"
+                      key={`${w}-${posIdx}`}
+                      onClick={() => handleRemoveAssembledWord(posIdx)}
+                      disabled={Boolean(feedback)}
+                      className="rounded-xl bg-[#2D4F3E] px-3 py-1.5 text-sm font-semibold text-white shadow-2xs disabled:opacity-80"
                     >
                       {w} ✕
                     </button>
@@ -375,18 +379,26 @@ export const LessonPage: React.FC = () => {
               </div>
 
               <div className="flex flex-wrap gap-2">
-                {currentExercise.options.map((wordOpt, idx) => (
+                {currentExercise.options.map((wordOpt, chipIdx) => {
+                  const isUsed = selectedChipIndices.includes(chipIdx);
+                  return (
+                    <button
+                      key={`${wordOpt}-${chipIdx}`}
+                      disabled={isUsed || Boolean(feedback)}
+                      onClick={() => handleWordChipClick(chipIdx)}
+                      className={`rounded-xl border px-3.5 py-2 text-sm font-semibold transition ${
+                        isUsed
+                          ? 'border-[#E2E0D8] bg-[#EFECE6] text-[#8C9690] opacity-50 cursor-not-allowed'
+                          : 'border-[#D5D2C8] bg-white text-[#1F2924] hover:border-[#2D4F3E] hover:bg-[#E6EFEA]/40'
+                      }`}
+                    >
+                      {wordOpt}
+                    </button>
+                  );
+                })}
+                {selectedChipIndices.length > 0 && !feedback && (
                   <button
-                    key={`${wordOpt}-${idx}`}
-                    onClick={() => handleWordChipClick(wordOpt)}
-                    className="rounded-xl border border-[#D5D2C8] bg-white px-3.5 py-2 text-sm font-semibold text-[#1F2924] hover:border-[#2D4F3E] hover:bg-[#E6EFEA]/40"
-                  >
-                    {wordOpt}
-                  </button>
-                ))}
-                {assembledWords.length > 0 && !feedback && (
-                  <button
-                    onClick={() => setAssembledWords([])}
+                    onClick={() => setSelectedChipIndices([])}
                     className="inline-flex items-center gap-1 rounded-xl px-3 py-2 text-xs font-medium text-[#5A655E] hover:text-red-700"
                   >
                     <RotateCcw className="h-3.5 w-3.5" />
@@ -397,7 +409,6 @@ export const LessonPage: React.FC = () => {
             </div>
           )}
 
-          {/* Блок обратной связи */}
           {feedback && (
             <div
               className={`rounded-2xl p-4 text-sm font-medium ${
@@ -413,12 +424,12 @@ export const LessonPage: React.FC = () => {
             </div>
           )}
 
-          {/* Кнопка проверки или перехода дальше */}
           <div className="flex justify-end pt-2">
             {!feedback ? (
               <button
                 onClick={handleCheckAnswer}
-                className="rounded-xl bg-[#2D4F3E] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#223C2F]"
+                disabled={!currentAnswer}
+                className="rounded-xl bg-[#2D4F3E] px-6 py-2.5 text-sm font-semibold text-white hover:bg-[#223C2F] disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 Проверить ответ
               </button>
@@ -437,7 +448,6 @@ export const LessonPage: React.FC = () => {
         </div>
       )}
 
-      {/* РЕЖИМ 3: ЭКРАН РЕЗУЛЬТАТА УРОКА */}
       {mode === 'completed' && (
         <div className="rounded-3xl border border-[#E2E0D8] bg-white p-8 text-center space-y-4">
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#E6EFEA] text-[#2D4F3E]">

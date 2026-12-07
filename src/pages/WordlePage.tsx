@@ -24,7 +24,6 @@ function evaluateGuess(guess: string, target: string): LetterState[] {
   const guessChars = guess.split('');
   const used = Array(WORD_LENGTH).fill(false);
 
-  // Проход 1: точные совпадения позиций
   for (let i = 0; i < WORD_LENGTH; i++) {
     if (guessChars[i] === targetChars[i]) {
       result[i] = 'correct';
@@ -32,7 +31,6 @@ function evaluateGuess(guess: string, target: string): LetterState[] {
     }
   }
 
-  // Проход 2: буквы на других позициях
   for (let i = 0; i < WORD_LENGTH; i++) {
     if (result[i] === 'correct') continue;
     const foundIdx = targetChars.findIndex(
@@ -49,6 +47,8 @@ function evaluateGuess(guess: string, target: string): LetterState[] {
 
 export const WordlePage: React.FC = () => {
   const { levelId } = useParams<{ levelId: string }>();
+  const isFreeMode = !levelId || levelId === 'free';
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [level, setLevel] = useState<GameLevel | null>(null);
@@ -62,43 +62,47 @@ export const WordlePage: React.FC = () => {
   const [message, setMessage] = useState<string | null>(null);
   const [startTime, setStartTime] = useState<number>(Date.now());
 
-  const initGame = useCallback(async (forceRandom = false) => {
-    setLoading(true);
-    setError(null);
-    try {
-      let chosenWord = 'СӘЛӘМ';
-      if (levelId && !forceRandom) {
-        const fetchedLevel = await learningService.fetchGameLevelById(levelId);
-        setLevel(fetchedLevel);
-        if (fetchedLevel?.config.wordleTargetWord) {
-          chosenWord = fetchedLevel.config.wordleTargetWord.toUpperCase();
+  const initGame = useCallback(
+    async (forceRandom = false) => {
+      setLoading(true);
+      setError(null);
+      try {
+        let chosenWord = 'СӘЛӘМ';
+        if (!isFreeMode && levelId && !forceRandom) {
+          const fetchedLevel = await learningService.fetchGameLevelById(levelId);
+          setLevel(fetchedLevel);
+          if (fetchedLevel?.config.wordleTargetWord) {
+            chosenWord = fetchedLevel.config.wordleTargetWord.toUpperCase();
+          }
+        } else {
+          setLevel(null);
+          const randomEntry =
+            WORDLE_DICTIONARY_5_LETTERS[
+              Math.floor(Math.random() * WORDLE_DICTIONARY_5_LETTERS.length)
+            ];
+          chosenWord = randomEntry.word.toUpperCase();
         }
-      } else {
-        const randomEntry =
-          WORDLE_DICTIONARY_5_LETTERS[
-            Math.floor(Math.random() * WORDLE_DICTIONARY_5_LETTERS.length)
-          ];
-        chosenWord = randomEntry.word.toUpperCase();
+
+        const dictMatch = WORDLE_DICTIONARY_5_LETTERS.find(
+          (d) => d.word.toUpperCase() === chosenWord
+        );
+
+        setTargetWord(chosenWord);
+        setTargetTranslation(dictMatch ? dictMatch.translation : 'Башкирское слово');
+        setGuesses([]);
+        setCurrentGuess('');
+        setGameStatus('playing');
+        setShowHint(false);
+        setMessage(null);
+        setStartTime(Date.now());
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Ошибка загрузки игры Wordle');
+      } finally {
+        setLoading(false);
       }
-
-      const dictMatch = WORDLE_DICTIONARY_5_LETTERS.find(
-        (d) => d.word.toUpperCase() === chosenWord
-      );
-
-      setTargetWord(chosenWord);
-      setTargetTranslation(dictMatch ? dictMatch.translation : 'Башкирское слово');
-      setGuesses([]);
-      setCurrentGuess('');
-      setGameStatus('playing');
-      setShowHint(false);
-      setMessage(null);
-      setStartTime(Date.now());
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Ошибка загрузки игры Wordle');
-    } finally {
-      setLoading(false);
-    }
-  }, [levelId]);
+    },
+    [isFreeMode, levelId]
+  );
 
   useEffect(() => {
     initGame(false);
@@ -131,6 +135,7 @@ export const WordlePage: React.FC = () => {
           const responseTimeMs = Date.now() - startTime;
           learningService.recordAttempt({
             itemId: level?.id || 'wordle-free',
+            wordId: level?.targetWordId,
             exerciseType: 'wordle',
             userAnswer: currentGuess,
             isCorrect: isWin,
@@ -139,11 +144,13 @@ export const WordlePage: React.FC = () => {
 
           if (isWin) {
             setGameStatus('won');
-            learningService.completeGameLevel(
-              level?.id || 'level-1',
-              level?.xpReward || 40
-            );
-            window.dispatchEvent(new Event('bashkir-progress-updated'));
+            if (level) {
+              learningService.completeGameLevel(level.id, level.xpReward);
+            } else {
+              const profile = learningService.getProfileSync();
+              profile.xp += 20;
+              learningService.saveProfileSync(profile);
+            }
           } else {
             setGameStatus('lost');
           }
@@ -158,7 +165,6 @@ export const WordlePage: React.FC = () => {
     [currentGuess, gameStatus, guesses, level, startTime, targetWord]
   );
 
-  // Обработка физической клавиатуры
   useEffect(() => {
     const listener = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -173,7 +179,6 @@ export const WordlePage: React.FC = () => {
   if (loading) return <LoadingState lines={2} />;
   if (error) return <ErrorState message={error} onRetry={() => initGame(false)} />;
 
-  // Собираем статусы букв для раскраски экранной клавиатуры
   const keyStates: Record<string, LetterState> = {};
   guesses.forEach((g) => {
     const states = evaluateGuess(g, targetWord);
@@ -190,7 +195,7 @@ export const WordlePage: React.FC = () => {
   });
 
   return (
-    <div className="mx-auto max-w-2xl space-y-6">
+    <div className="mx-auto max-w-3xl space-y-6">
       {/* Навигация */}
       <div className="flex items-center justify-between">
         <Link
@@ -208,20 +213,23 @@ export const WordlePage: React.FC = () => {
             <HelpCircle className="h-3.5 w-3.5" />
             {showHint ? `Перевод: «${targetTranslation}»` : 'Подсказка (перевод)'}
           </button>
-          <button
-            onClick={() => initGame(true)}
-            className="inline-flex items-center gap-1 rounded-xl border border-[#D5D2C8] bg-white px-3 py-1.5 text-xs font-semibold text-[#1F2924] hover:bg-[#EAE7DF]"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Новое слово
-          </button>
+
+          {isFreeMode && (
+            <button
+              onClick={() => initGame(true)}
+              className="inline-flex items-center gap-1 rounded-xl border border-[#D5D2C8] bg-white px-3 py-1.5 text-xs font-semibold text-[#1F2924] hover:bg-[#EAE7DF]"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Новое слово
+            </button>
+          )}
         </div>
       </div>
 
       <div className="rounded-3xl border border-[#E2E0D8] bg-white p-6 shadow-2xs text-center space-y-5">
         <div>
           <h1 className="text-2xl font-bold text-[#1F2924]">
-            Башкирский Wordle {level ? `• ${level.title}` : ''}
+            Башкирский Wordle {level ? `• ${level.title}` : '• Быстрая игра'}
           </h1>
           <p className="text-xs text-[#5A655E] mt-1">
             Угадайте башкирское слово из 5 букв. Попыток осталось:{' '}
@@ -256,7 +264,6 @@ export const WordlePage: React.FC = () => {
                   let cellStyle = 'border-[#D5D2C8] bg-[#F7F6F2] text-[#1F2924]';
                   let badge = '';
 
-                  // Символьные индикаторы помимо цвета (Требование доступности п. 6.3 ТЗ)
                   if (st === 'correct') {
                     cellStyle = 'border-[#2D4F3E] bg-[#2D4F3E] text-white';
                     badge = '✓';
@@ -289,7 +296,7 @@ export const WordlePage: React.FC = () => {
           })}
         </div>
 
-        {/* Сообщение о победе или поражении */}
+        {/* Сообщение о результате */}
         {gameStatus !== 'playing' && (
           <div
             className={`rounded-2xl p-4 text-sm ${
@@ -305,7 +312,7 @@ export const WordlePage: React.FC = () => {
                   Еңеү! (Победа!) Вы угадали слово «{targetWord}» ({targetTranslation})
                 </div>
                 <p className="text-xs">
-                  Начислено +{level?.xpReward || 40} XP к вашему прогрессу!
+                  Начислено +{level?.xpReward || 20} XP к вашему прогрессу!
                 </p>
               </div>
             ) : (
@@ -316,12 +323,23 @@ export const WordlePage: React.FC = () => {
               </div>
             )}
             <div className="mt-3 flex justify-center gap-2">
-              <button
-                onClick={() => initGame(true)}
-                className="rounded-xl bg-[#2D4F3E] px-4 py-2 text-xs font-semibold text-white"
-              >
-                Сыграть ещё раз
-              </button>
+              {isFreeMode ? (
+                <button
+                  onClick={() => initGame(true)}
+                  className="rounded-xl bg-[#2D4F3E] px-4 py-2 text-xs font-semibold text-white"
+                >
+                  Следующее слово
+                </button>
+              ) : (
+                gameStatus === 'lost' && (
+                  <button
+                    onClick={() => initGame(false)}
+                    className="rounded-xl bg-[#2D4F3E] px-4 py-2 text-xs font-semibold text-white"
+                  >
+                    Попробовать ещё раз
+                  </button>
+                )
+              )}
               <Link
                 to="/games"
                 className="rounded-xl border border-[#D5D2C8] bg-white px-4 py-2 text-xs font-semibold text-[#1F2924]"

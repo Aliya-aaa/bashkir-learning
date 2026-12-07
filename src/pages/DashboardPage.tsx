@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   BookOpen,
@@ -12,7 +12,23 @@ import {
   Flame,
 } from 'lucide-react';
 import { learningService } from '../services/learningService';
+import { Achievement, UserProfile } from '../types';
 import { LoadingState, ErrorState } from '../components/common/AsyncStateView';
+
+function getCurrentMetric(profile: UserProfile, ach: Achievement): number {
+  switch (ach.conditionType) {
+    case 'words_learned':
+      return profile.learnedWordIds.length;
+    case 'xp_earned':
+      return profile.xp;
+    case 'streak_days':
+      return profile.streakDays;
+    case 'games_won':
+      return profile.completedGameLevelIds.length;
+    default:
+      return 0;
+  }
+}
 
 export const DashboardPage: React.FC = () => {
   const navigate = useNavigate();
@@ -39,6 +55,36 @@ export const DashboardPage: React.FC = () => {
     loadDashboard();
   }, [loadDashboard]);
 
+  // Выбираем только по одной следующей невыполненной ступени для каждой ветки достижений
+  const activeGoalAchievements = useMemo(() => {
+    if (!data) return [];
+    const { achievements, profile } = data;
+    const byType = new Map<string, Achievement[]>();
+
+    for (const ach of achievements) {
+      const list = byType.get(ach.conditionType) || [];
+      list.push(ach);
+      byType.set(ach.conditionType, list);
+    }
+
+    const nextGoals: { ach: Achievement; tierIndex: number; totalTiers: number; current: number }[] = [];
+    byType.forEach((list) => {
+      const sorted = [...list].sort((a, b) => a.threshold - b.threshold);
+      const nextIdx = sorted.findIndex((a) => !profile.unlockedAchievementIds.includes(a.id));
+      if (nextIdx !== -1) {
+        const ach = sorted[nextIdx];
+        nextGoals.push({
+          ach,
+          tierIndex: nextIdx + 1,
+          totalTiers: sorted.length,
+          current: getCurrentMetric(profile, ach),
+        });
+      }
+    });
+
+    return nextGoals;
+  }, [data]);
+
   if (loading) return <LoadingState lines={3} />;
   if (error || !data) {
     return (
@@ -63,14 +109,12 @@ export const DashboardPage: React.FC = () => {
     profile.learnedWordIds.length === 0 &&
     profile.completedLessonIds.length === 0;
 
-  // Определяем следующий незавершённый урок и игровой уровень для быстрого старта
   const nextLesson =
     lessons.find((l) => !profile.completedLessonIds.includes(l.id)) || lessons[0];
   const nextGameLevel =
     gameLevels.find((g) => !profile.completedGameLevelIds.includes(g.id)) ||
     gameLevels[0];
 
-  // Ежедневные задания (вычисляются динамически из прогресса)
   const dailyQuests = [
     {
       id: 'q1',
@@ -94,7 +138,6 @@ export const DashboardPage: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Приветственный экран для нового пользователя (Требование п. 3.1 ТЗ) */}
       {isNewUser ? (
         <div className="rounded-3xl bg-gradient-to-br from-[#2D4F3E] to-[#3E6B54] p-6 sm:p-8 text-white shadow-md">
           <span className="inline-block rounded-full bg-white/20 px-3 py-1 text-xs font-semibold tracking-wide uppercase mb-3">
@@ -125,7 +168,6 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
       ) : (
-        /* Шапка прогресса для активного пользователя */
         <div className="rounded-3xl border border-[#E2E0D8] bg-white p-6 shadow-2xs">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
@@ -133,7 +175,9 @@ export const DashboardPage: React.FC = () => {
                 Һаумыһығыҙ, {profile.name}!
               </h1>
               <p className="text-sm text-[#5A655E]">
-                Ваш текущий уровень: <strong className="text-[#2D4F3E]">Уровень {profile.level}</strong> • До следующего уровня осталось {100 - (profile.xp % 100)} XP
+                Ваш текущий уровень:{' '}
+                <strong className="text-[#2D4F3E]">Уровень {profile.level}</strong> • До следующего уровня осталось{' '}
+                {100 - (profile.xp % 100)} XP
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -156,7 +200,7 @@ export const DashboardPage: React.FC = () => {
         </div>
       )}
 
-      {/* Карточки ключевых показателей (4 метрики из п. 3.1 ТЗ) */}
+      {/* 4 метрики */}
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
         <div className="rounded-2xl border border-[#E2E0D8] bg-white p-5">
           <div className="flex items-center justify-between text-xs font-medium text-[#5A655E] mb-2">
@@ -173,13 +217,18 @@ export const DashboardPage: React.FC = () => {
             <BookOpen className="h-4 w-4 text-[#2D4F3E]" />
           </div>
           <div className="text-2xl font-bold text-[#1F2924]">
-            {profile.learnedWordIds.length} <span className="text-sm font-normal text-[#5A655E]">/ {totalWordsCount}</span>
+            {profile.learnedWordIds.length}{' '}
+            <span className="text-sm font-normal text-[#5A655E]">/ {totalWordsCount}</span>
           </div>
           <div className="mt-2 h-1.5 w-full rounded-full bg-[#EFECE6]">
             <div
               className="h-1.5 rounded-full bg-[#2D4F3E] transition-all"
               style={{
-                width: `${Math.min(100, Math.round((profile.learnedWordIds.length / totalWordsCount) * 100))}%`,
+                width: `${
+                  totalWordsCount > 0
+                    ? Math.min(100, Math.round((profile.learnedWordIds.length / totalWordsCount) * 100))
+                    : 0
+                }%`,
               }}
             />
           </div>
@@ -191,7 +240,8 @@ export const DashboardPage: React.FC = () => {
             <CheckCircle2 className="h-4 w-4 text-[#2D4F3E]" />
           </div>
           <div className="text-2xl font-bold text-[#1F2924]">
-            {profile.completedLessonIds.length} <span className="text-sm font-normal text-[#5A655E]">/ {lessons.length}</span>
+            {profile.completedLessonIds.length}{' '}
+            <span className="text-sm font-normal text-[#5A655E]">/ {lessons.length}</span>
           </div>
           <div className="mt-1 text-xs text-[#5A655E]">
             Игровых уровней: {profile.completedGameLevelIds.length} / {gameLevels.length}
@@ -203,22 +253,17 @@ export const DashboardPage: React.FC = () => {
             <span>Серия и награды</span>
             <Flame className="h-4 w-4 text-amber-500" />
           </div>
-          <div className="text-2xl font-bold text-[#1F2924]">
-            {profile.streakDays} дн.
-          </div>
+          <div className="text-2xl font-bold text-[#1F2924]">{profile.streakDays} дн.</div>
           <div className="mt-1 text-xs text-[#5A655E]">
-            Достижений: {profile.unlockedAchievementIds.length} / {achievements.length}
+            Получено наград: {profile.unlockedAchievementIds.length} / {achievements.length}
           </div>
         </div>
       </div>
 
-      {/* Основная сетка: Ежедневные задания + Интеллектуальное повторение */}
+      {/* Ежедневные задания + Интеллектуальное повторение */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-        {/* Блок ежедневных заданий (5 колонок) */}
         <div className="lg:col-span-5 rounded-2xl border border-[#E2E0D8] bg-white p-6">
-          <h2 className="text-lg font-bold text-[#1F2924] mb-1">
-            Ежедневные задания
-          </h2>
+          <h2 className="text-lg font-bold text-[#1F2924] mb-1">Ежедневные задания</h2>
           <p className="text-xs text-[#5A655E] mb-4">
             Выполняйте короткие цели каждый день для закрепления лексики
           </p>
@@ -249,17 +294,13 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
 
-        {/* Блок рекомендованных слов для повторения (Пункт 3.11 ТЗ — 7 колонок) */}
         <div className="lg:col-span-7 rounded-2xl border border-[#E2E0D8] bg-white p-6">
           <div className="flex items-center justify-between mb-1">
             <h2 className="text-lg font-bold text-[#1F2924] flex items-center gap-2">
               <RotateCcw className="h-5 w-5 text-[#2D4F3E]" />
               Рекомендовано для повторения (SM-2)
             </h2>
-            <Link
-              to="/dictionary"
-              className="text-xs font-semibold text-[#2D4F3E] hover:underline"
-            >
+            <Link to="/dictionary" className="text-xs font-semibold text-[#2D4F3E] hover:underline">
               Весь словарь →
             </Link>
           </div>
@@ -295,9 +336,7 @@ export const DashboardPage: React.FC = () => {
                       <span className="text-base font-bold text-[#1F2924] group-hover:text-[#2D4F3E]">
                         {word.bashkir}
                       </span>
-                      <span className="block text-xs text-[#5A655E]">
-                        {word.russian}
-                      </span>
+                      <span className="block text-xs text-[#5A655E]">{word.russian}</span>
                     </div>
                     <span
                       className={`rounded-md px-2 py-0.5 text-[10px] font-semibold ${
@@ -321,38 +360,60 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Секция достижений на главной */}
+      {/* Текущие цели достижений (только незавершённые ступени) */}
       <div className="rounded-2xl border border-[#E2E0D8] bg-white p-6">
         <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Award className="h-5 w-5 text-[#2D4F3E]" />
-            <h2 className="text-lg font-bold text-[#1F2924]">Ваши достижения</h2>
+          <div>
+            <div className="flex items-center gap-2">
+              <Award className="h-5 w-5 text-[#2D4F3E]" />
+              <h2 className="text-lg font-bold text-[#1F2924]">Текущие цели</h2>
+            </div>
+            <p className="text-xs text-[#5A655E] mt-0.5">
+              Выполненные награды переходят в профиль, а здесь открываются новые ступени
+            </p>
           </div>
           <Link to="/profile" className="text-xs font-semibold text-[#2D4F3E] hover:underline">
-            Все награды →
+            Полученные награды ({profile.unlockedAchievementIds.length}) →
           </Link>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-          {achievements.map((ach) => {
-            const isUnlocked = profile.unlockedAchievementIds.includes(ach.id);
-            return (
-              <div
-                key={ach.id}
-                className={`rounded-xl border p-3.5 transition ${
-                  isUnlocked
-                    ? 'border-[#2D4F3E]/40 bg-[#E6EFEA]/50'
-                    : 'border-[#E2E0D8] bg-[#F7F6F2]/40 opacity-65'
-                }`}
-              >
-                <div className="text-xs font-bold text-[#1F2924] mb-1">
-                  {isUnlocked ? '🏆 ' : '🔒 '}
-                  {ach.title}
+
+        {activeGoalAchievements.length === 0 ? (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50/70 p-4 text-center text-sm font-medium text-emerald-900">
+            Вы выполнили все текущие ступени достижений! Все награды можно посмотреть в профиле.
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
+            {activeGoalAchievements.map(({ ach, tierIndex, totalTiers, current }) => {
+              const pct = Math.min(100, Math.round((current / ach.threshold) * 100));
+              return (
+                <div
+                  key={ach.id}
+                  className="flex flex-col justify-between rounded-xl border border-[#E2E0D8] bg-[#F7F6F2]/60 p-4"
+                >
+                  <div>
+                    <div className="flex items-center justify-between text-[10px] font-semibold uppercase tracking-wide text-[#5A655E] mb-1">
+                      <span>
+                        Ступень {tierIndex} из {totalTiers}
+                      </span>
+                      <span className="text-[#2D4F3E]">
+                        {Math.min(current, ach.threshold)} / {ach.threshold}
+                      </span>
+                    </div>
+                    <div className="text-sm font-bold text-[#1F2924] mb-1">{ach.title}</div>
+                    <p className="text-xs text-[#5A655E] mb-3">{ach.description}</p>
+                  </div>
+
+                  <div className="h-1.5 w-full rounded-full bg-[#E2E0D8]">
+                    <div
+                      className="h-1.5 rounded-full bg-[#2D4F3E] transition-all"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
                 </div>
-                <p className="text-[11px] text-[#5A655E]">{ach.description}</p>
-              </div>
-            );
-          })}
-        </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

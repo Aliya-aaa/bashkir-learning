@@ -2,11 +2,12 @@ import React, { useEffect, useState, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, BookOpen, CheckCircle2, ArrowRight, Filter } from 'lucide-react';
 import { learningService } from '../services/learningService';
-import { Lesson, DifficultyLevel } from '../types';
+import { Lesson, DifficultyLevel, UserProfile } from '../types';
 import { LoadingState, ErrorState, EmptyState } from '../components/common/AsyncStateView';
 
 export const LessonsPage: React.FC = () => {
   const [lessons, setLessons] = useState<Lesson[]>([]);
+  const [profile, setProfile] = useState<UserProfile>(() => learningService.getProfileSync());
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -14,14 +15,16 @@ export const LessonsPage: React.FC = () => {
   const [selectedTopic, setSelectedTopic] = useState<string>('all');
   const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyLevel | 'all'>('all');
 
-  const profile = learningService.getProfileSync();
-
   const loadLessons = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await learningService.fetchLessons();
-      setLessons(data);
+      const [lessonsData, freshProfile] = await Promise.all([
+        learningService.fetchLessons(),
+        learningService.fetchProfile(),
+      ]);
+      setLessons(lessonsData);
+      setProfile(freshProfile);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ошибка загрузки уроков');
     } finally {
@@ -32,6 +35,12 @@ export const LessonsPage: React.FC = () => {
   useEffect(() => {
     loadLessons();
   }, [loadLessons]);
+
+  useEffect(() => {
+    const syncProfile = () => setProfile(learningService.getProfileSync());
+    window.addEventListener('bashkir-progress-updated', syncProfile);
+    return () => window.removeEventListener('bashkir-progress-updated', syncProfile);
+  }, []);
 
   if (loading) return <LoadingState lines={4} />;
   if (error) return <ErrorState message={error} onRetry={loadLessons} />;
@@ -63,7 +72,7 @@ export const LessonsPage: React.FC = () => {
       {/* Панель поиска и фильтрации */}
       <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E2E0D8] bg-white p-4 md:grid-cols-12">
         <div className="relative md:col-span-6">
-          <Search className=" absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A655E]" />
+          <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A655E]" />
           <input
             type="text"
             value={searchQuery}
@@ -123,9 +132,12 @@ export const LessonsPage: React.FC = () => {
             const learnedInLesson = lesson.wordIds.filter((id) =>
               profile.learnedWordIds.includes(id)
             ).length;
-            const progressPercent = Math.round(
-              (learnedInLesson / lesson.wordIds.length) * 100
-            );
+            const progressPercent =
+              lesson.wordIds.length > 0
+                ? Math.round((learnedInLesson / lesson.wordIds.length) * 100)
+                : isCompleted
+                ? 100
+                : 0;
 
             return (
               <div
@@ -161,7 +173,6 @@ export const LessonsPage: React.FC = () => {
                 </div>
 
                 <div>
-                  {/* Прогресс-бар изучения слов урока */}
                   <div className="mb-4">
                     <div className="flex justify-between text-xs text-[#5A655E] mb-1">
                       <span>

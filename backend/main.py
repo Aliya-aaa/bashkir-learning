@@ -202,19 +202,25 @@ def update_user_xp_and_streak(cur, user_id: str, xp_delta: int):
 
 def compute_unlocked_achievement_ids(
     xp: int, learned_words_count: int, streak_days: int, completed_games_count: int
-) -> List[str]:
-    unlocked = []
-    if learned_words_count >= 5:
-        unlocked.append("ach-1")
-    if xp >= 100:
-        unlocked.append("ach-2")
-    if learned_words_count >= 12:
-        unlocked.append("ach-3")
-    if completed_games_count >= 3:
-        unlocked.append("ach-4")
-    if xp >= 300:
-        unlocked.append("ach-5")
-    return unlocked
+) -> list[str]:
+    rules = [
+        ("ach-words-5", learned_words_count >= 5),
+        ("ach-words-10", learned_words_count >= 10),
+        ("ach-words-25", learned_words_count >= 25),
+        ("ach-words-50", learned_words_count >= 50),
+        ("ach-xp-50", xp >= 50),
+        ("ach-xp-200", xp >= 200),
+        ("ach-xp-500", xp >= 500),
+        ("ach-xp-1000", xp >= 1000),
+        ("ach-games-1", completed_games_count >= 1),
+        ("ach-games-3", completed_games_count >= 3),
+        ("ach-games-6", completed_games_count >= 6),
+        ("ach-games-10", completed_games_count >= 10),
+        ("ach-streak-3", streak_days >= 3),
+        ("ach-streak-7", streak_days >= 7),
+        ("ach-streak-14", streak_days >= 14),
+    ]
+    return [ach_id for ach_id, ok in rules if ok]
 
 
 def build_profile_response(cur, user_id: str) -> Dict[str, Any]:
@@ -893,7 +899,6 @@ def record_attempt(payload: AttemptCreate, user_id: str = Depends(get_current_us
         "review": updated_review,
     }
 
-
 @app.post("/api/complete", tags=["Обучение"])
 def mark_completed(payload: CompletionCreate, user_id: str = Depends(get_current_user_id)):
     column_map = {
@@ -905,7 +910,17 @@ def mark_completed(payload: CompletionCreate, user_id: str = Depends(get_current
 
     with get_conn() as conn:
         with conn.cursor() as cur:
-            cur.execute(f"SELECT xp_reward FROM {table_name} WHERE id = %s", (payload.targetId,))
+            if payload.targetType == "game_level":
+                cur.execute(
+                    "SELECT xp_reward, target_word_id FROM game_levels WHERE id = %s",
+                    (payload.targetId,),
+                )
+            else:
+                cur.execute(
+                    f"SELECT xp_reward FROM {table_name} WHERE id = %s",
+                    (payload.targetId,),
+                )
+
             target = cur.fetchone()
             if not target:
                 raise HTTPException(status_code=404, detail="Сущность не найдена")
@@ -924,6 +939,36 @@ def mark_completed(payload: CompletionCreate, user_id: str = Depends(get_current
                 )
                 xp_awarded = int(target["xp_reward"])
                 update_user_xp_and_streak(cur, user_id, xp_awarded)
+
+            # Добавляем связанные слова в word_reviews для повторения (SM-2) и learnedWordIds
+            word_ids_to_review = []
+            if payload.targetType == "lesson":
+                cur.execute(
+                    "SELECT word_id FROM lesson_words WHERE lesson_id = %s",
+                    (payload.targetId,),
+                )
+                word_ids_to_review = [r["word_id"] for r in cur.fetchall()]
+            elif payload.targetType == "game_level" and target.get("target_word_id"):
+                word_ids_to_review = [target["target_word_id"]]
+
+            for word_id in word_ids_to_review:
+                cur.execute(
+                    """
+                    INSERT INTO word_reviews (
+                        user_id, word_id, attempts_count, correct_count, incorrect_count,
+                        ease_factor, interval_days, last_reviewed_at, next_review_at, status
+                    )
+                    VALUES (%s, %s, 1, 1, 0, 2.5, 1, NOW(), NOW(), 'learning')
+                    ON CONFLICT (user_id, word_id) DO UPDATE
+                    SET
+                        attempts_count = GREATEST(word_reviews.attempts_count, 1),
+                        correct_count = GREATEST(word_reviews.correct_count, 1),
+                        last_reviewed_at = NOW()
+                    """,
+                    (user_id, word_id),
+                )
+
+            updated_profile = build_profile_response(cur, user_id)
         conn.commit()
 
     return {
@@ -931,6 +976,7 @@ def mark_completed(payload: CompletionCreate, user_id: str = Depends(get_current
         "targetId": payload.targetId,
         "alreadyCompleted": already_completed,
         "xpAwarded": xp_awarded,
+        "profile": updated_profile,
     }
 
 

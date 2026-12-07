@@ -7,7 +7,6 @@ import {
   FileText,
   BookA,
   Trophy,
-  BarChart3,
   User,
   Flame,
   Sparkles,
@@ -24,7 +23,10 @@ const NAV_ITEMS = [
   { to: '/stories', label: 'Истории', icon: FileText },
   { to: '/dictionary', label: 'Словарь', icon: BookA },
   { to: '/leaderboard', label: 'Рейтинг', icon: Trophy },
-  { to: '/statistics', label: 'Статистика', icon: BarChart3 },
+];
+
+const MOBILE_NAV_ITEMS = [
+  ...NAV_ITEMS,
   { to: '/profile', label: 'Профиль', icon: User },
 ];
 
@@ -51,7 +53,7 @@ export const AppLayout: React.FC = () => {
     <div className="min-h-screen flex flex-col bg-[#F7F6F2] text-[#1F2924]">
       {/* Верхняя шапка */}
       <header className="sticky top-0 z-30 border-b border-[#E2E0D8] bg-[#F7F6F2]/95 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-2 px-4 py-3">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8 py-3">
           {/* Логотип платформы */}
           <NavLink to="/" className="flex items-center gap-2.5 shrink-0">
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2D4F3E] text-white font-bold text-lg shadow-sm">
@@ -68,14 +70,14 @@ export const AppLayout: React.FC = () => {
           </NavLink>
 
           {/* Десктопная навигация */}
-          <nav className="hidden lg:flex items-center gap-0.5">
+          <nav className="hidden lg:flex items-center gap-1.5">
             {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
                 to={to}
                 end={to === '/'}
                 className={({ isActive }) =>
-                  `flex items-center gap-1.5 rounded-xl px-2.5 py-2 text-sm font-medium transition ${
+                  `flex items-center gap-2 rounded-xl px-3.5 py-2 text-sm font-medium transition ${
                     isActive
                       ? 'bg-[#2D4F3E] text-white shadow-xs'
                       : 'text-[#4A554E] hover:bg-[#EAE7DF] hover:text-[#1F2924]'
@@ -88,10 +90,10 @@ export const AppLayout: React.FC = () => {
             ))}
           </nav>
 
-          {/* Панель статусов: Streak, XP и кнопка входа/аккаунта */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Панель статусов: Streak, XP и Профиль */}
+          <div className="flex items-center gap-2.5 shrink-0">
             <div
-              className="flex items-center gap-1 rounded-xl border border-[#E2E0D8] bg-white px-2.5 py-1.5 text-xs font-semibold text-amber-700"
+              className="flex items-center gap-1 rounded-xl border border-[#E2E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-amber-700"
               title="Серия дней занятий подряд"
             >
               <Flame className="h-4 w-4 fill-amber-500 text-amber-500" />
@@ -99,57 +101,69 @@ export const AppLayout: React.FC = () => {
             </div>
 
             <div
-              className="flex items-center gap-1 rounded-xl border border-[#E2E0D8] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#2D4F3E]"
+              className="flex items-center gap-1.5 rounded-xl border border-[#E2E0D8] bg-white px-3 py-1.5 text-xs font-semibold text-[#2D4F3E]"
               title="Очки опыта и текущий уровень"
             >
               <Sparkles className="h-4 w-4 text-[#2D4F3E]" />
               <span>{profile.xp} XP</span>
-              <span className="ml-1 rounded-md bg-[#E6EFEA] px-1.5 py-0.5 text-[11px]">
+              <span className="rounded-md bg-[#E6EFEA] px-1.5 py-0.5 text-[11px]">
                 Ур. {profile.level}
               </span>
             </div>
 
             <NavLink
-              to="/auth"
+              to="/profile"
               className={({ isActive }) =>
-                `flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                  isActive || isAuth
-                    ? 'bg-[#E6EFEA] text-[#2D4F3E] border border-[#2D4F3E]/25'
-                    : 'bg-[#2D4F3E] text-white hover:bg-[#223C2F]'
+                `flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                  isActive
+                    ? 'bg-[#2D4F3E] text-white shadow-xs'
+                    : 'border border-[#D5D2C8] bg-white text-[#1F2924] hover:border-[#2D4F3E]'
                 }`
               }
             >
               {isAuth ? (
                 <>
                   <UserCheck className="h-4 w-4" />
-                  <span className="hidden sm:inline">Аккаунт</span>
+                  <span className="hidden sm:inline max-w-[110px] truncate">
+                    {profile.name}
+                  </span>
                 </>
               ) : (
                 <>
-                  <LogIn className="h-4 w-4" />
-                  <span>Войти</span>
+                  <User className="h-4 w-4" />
+                  <span className="hidden sm:inline">Профиль</span>
                 </>
               )}
             </NavLink>
+
+            {!isAuth && (
+              <NavLink
+                to="/auth"
+                className="flex items-center gap-1.5 rounded-xl bg-[#2D4F3E] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#223C2F] transition"
+              >
+                <LogIn className="h-4 w-4" />
+                <span>Войти</span>
+              </NavLink>
+            )}
           </div>
         </div>
       </header>
 
       {/* Основной контент страницы */}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 pb-24 lg:pb-10">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 sm:px-6 lg:px-8 py-6 pb-24 lg:pb-10">
         <Outlet />
       </main>
 
       {/* Мобильная нижняя навигация */}
       <nav className="fixed bottom-0 left-0 right-0 z-30 border-t border-[#E2E0D8] bg-white/95 backdrop-blur lg:hidden">
-        <div className="grid grid-cols-8 gap-0.5 px-1 py-1.5">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
+        <div className="grid grid-cols-7 gap-0.5 px-1 py-1.5">
+          {MOBILE_NAV_ITEMS.map(({ to, label, icon: Icon }) => (
             <NavLink
               key={to}
               to={to}
               end={to === '/'}
               className={({ isActive }) =>
-                `flex flex-col items-center justify-center rounded-lg py-1 text-[9.5px] font-medium transition ${
+                `flex flex-col items-center justify-center rounded-lg py-1 text-[10px] font-medium transition ${
                   isActive
                     ? 'text-[#2D4F3E] font-bold bg-[#E6EFEA]/60'
                     : 'text-[#5A655E] hover:text-[#1F2924]'

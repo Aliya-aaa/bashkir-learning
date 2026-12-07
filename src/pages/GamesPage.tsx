@@ -1,7 +1,6 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
-  Gamepad2,
   Lock,
   CheckCircle2,
   Sparkles,
@@ -13,8 +12,19 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { learningService } from '../services/learningService';
-import { GameLevel } from '../types';
+import { INITIAL_GAME_LEVELS } from '../data/mockData';
+import { Exercise, GameLevel } from '../types';
 import { LoadingState, ErrorState } from '../components/common/AsyncStateView';
+
+function resolveLevelExercises(lvl: GameLevel): Exercise[] {
+  if (lvl.config?.exercises && lvl.config.exercises.length > 0) {
+    return lvl.config.exercises;
+  }
+  const fallback = INITIAL_GAME_LEVELS.find(
+    (g) => g.id === lvl.id || g.levelNumber === lvl.levelNumber
+  );
+  return fallback?.config.exercises || [];
+}
 
 export const GamesPage: React.FC = () => {
   const navigate = useNavigate();
@@ -25,9 +35,10 @@ export const GamesPage: React.FC = () => {
 
   // Состояние для встроенного прохождения смешанных уровней (Уровни 2, 6, 9)
   const [activeQuizLevel, setActiveQuizLevel] = useState<GameLevel | null>(null);
+  const [activeExercises, setActiveExercises] = useState<Exercise[]>([]);
   const [exIndex, setExIndex] = useState(0);
   const [selectedOption, setSelectedOption] = useState('');
-  const [assembledWords, setAssembledWords] = useState<string[]>([]);
+  const [selectedChipIndices, setSelectedChipIndices] = useState<number[]>([]);
   const [feedback, setFeedback] = useState<{ isCorrect: boolean; text: string } | null>(
     null
   );
@@ -37,8 +48,12 @@ export const GamesPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const data = await learningService.fetchGameLevels();
-      setLevels(data);
+      const [levelsData, freshProfile] = await Promise.all([
+        learningService.fetchGameLevels(),
+        learningService.fetchProfile(),
+      ]);
+      setLevels(levelsData);
+      setProfile(freshProfile);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Ошибка загрузки игровой карты');
     } finally {
@@ -50,10 +65,15 @@ export const GamesPage: React.FC = () => {
     loadLevels();
   }, [loadLevels]);
 
+  useEffect(() => {
+    const sync = () => setProfile(learningService.getProfileSync());
+    window.addEventListener('bashkir-progress-updated', sync);
+    return () => window.removeEventListener('bashkir-progress-updated', sync);
+  }, []);
+
   if (loading) return <LoadingState lines={4} />;
   if (error) return <ErrorState message={error} onRetry={loadLevels} />;
 
-  // Проверка: открыт ли уровень (по XP или прохождению предыдущего)
   const isLevelUnlocked = (lvl: GameLevel, index: number): boolean => {
     if (index === 0) return true;
     const prevLevel = levels[index - 1];
@@ -68,36 +88,41 @@ export const GamesPage: React.FC = () => {
     } else if (lvl.gameType === 'word-search') {
       navigate(`/games/word-search/${lvl.id}`);
     } else {
-      // Открываем встроенный тренажёр для тестовых/конструкторных уровней
+      const exercises = resolveLevelExercises(lvl);
+      if (exercises.length === 0) return;
       setActiveQuizLevel(lvl);
+      setActiveExercises(exercises);
       setExIndex(0);
       setSelectedOption('');
-      setAssembledWords([]);
+      setSelectedChipIndices([]);
       setFeedback(null);
       startTimeRef.current = Date.now();
     }
   };
 
-  const currentQuizEx = activeQuizLevel?.config.exercises?.[exIndex];
+  const currentQuizEx = activeExercises[exIndex];
+  const assembledWords =
+    currentQuizEx?.options
+      ? selectedChipIndices.map((idx) => currentQuizEx.options![idx])
+      : [];
+
+  const currentAnswer =
+    currentQuizEx?.type === 'sentence-builder'
+      ? assembledWords.join(' ').trim()
+      : selectedOption.trim();
 
   const handleCheckQuizAnswer = () => {
-    if (!currentQuizEx || !activeQuizLevel || feedback) return;
-    const answer =
-      currentQuizEx.type === 'sentence-builder'
-        ? assembledWords.join(' ').trim()
-        : selectedOption.trim();
-
-    if (!answer) return;
+    if (!currentQuizEx || !activeQuizLevel || feedback || !currentAnswer) return;
 
     const isCorrect =
-      answer.toLowerCase() === currentQuizEx.correctAnswer.toLowerCase();
+      currentAnswer.toLowerCase() === currentQuizEx.correctAnswer.toLowerCase();
     const responseTimeMs = Date.now() - startTimeRef.current;
 
     learningService.recordAttempt({
       itemId: activeQuizLevel.id,
       wordId: currentQuizEx.targetWordId,
       exerciseType: currentQuizEx.type,
-      userAnswer: answer,
+      userAnswer: currentAnswer,
       isCorrect,
       responseTimeMs,
     });
@@ -112,13 +137,12 @@ export const GamesPage: React.FC = () => {
 
   const handleNextQuizStep = () => {
     if (!activeQuizLevel) return;
-    const exercises = activeQuizLevel.config.exercises || [];
     setFeedback(null);
     setSelectedOption('');
-    setAssembledWords([]);
+    setSelectedChipIndices([]);
     startTimeRef.current = Date.now();
 
-    if (exIndex + 1 < exercises.length) {
+    if (exIndex + 1 < activeExercises.length) {
       setExIndex((i) => i + 1);
     } else {
       const updated = learningService.completeGameLevel(
@@ -126,8 +150,8 @@ export const GamesPage: React.FC = () => {
         activeQuizLevel.xpReward
       );
       setProfile({ ...updated });
-      window.dispatchEvent(new Event('bashkir-progress-updated'));
       setActiveQuizLevel(null);
+      setActiveExercises([]);
     }
   };
 
@@ -143,9 +167,9 @@ export const GamesPage: React.FC = () => {
             Проходите уровни по порядку или набирайте XP, чтобы открывать новые испытания
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2.5">
           <button
-            onClick={() => navigate('/games/wordle/level-1')}
+            onClick={() => navigate('/games/wordle/free')}
             className="inline-flex items-center gap-2 rounded-xl bg-[#2D4F3E] px-4 py-2.5 text-xs font-semibold text-white hover:bg-[#223C2F]"
           >
             <Type className="h-4 w-4" />
@@ -255,11 +279,13 @@ export const GamesPage: React.FC = () => {
           <div className="w-full max-w-xl rounded-3xl bg-white p-6 sm:p-8 shadow-xl space-y-5">
             <div className="flex items-center justify-between">
               <span className="text-xs font-bold uppercase tracking-wider text-[#2D4F3E]">
-                {activeQuizLevel.title} • Задание {exIndex + 1} из{' '}
-                {activeQuizLevel.config.exercises?.length}
+                {activeQuizLevel.title} • Задание {exIndex + 1} из {activeExercises.length}
               </span>
               <button
-                onClick={() => setActiveQuizLevel(null)}
+                onClick={() => {
+                  setActiveQuizLevel(null);
+                  setActiveExercises([]);
+                }}
                 className="rounded-lg p-1 text-[#5A655E] hover:bg-[#F7F6F2]"
               >
                 <X className="h-5 w-5" />
@@ -279,7 +305,7 @@ export const GamesPage: React.FC = () => {
                     className={`rounded-xl border p-3.5 text-left text-sm font-semibold transition ${
                       selectedOption === opt
                         ? 'border-[#2D4F3E] bg-[#E6EFEA] text-[#2D4F3E]'
-                        : 'border-[#E2E0D8] bg-[#F7F6F2] text-[#1F2924]'
+                        : 'border-[#E2E0D8] bg-[#F7F6F2] text-[#1F2924] hover:border-[#2D4F3E]'
                     }`}
                   >
                     {opt}
@@ -296,12 +322,14 @@ export const GamesPage: React.FC = () => {
                       Выберите слова ниже в правильном порядке...
                     </span>
                   ) : (
-                    assembledWords.map((w, i) => (
+                    assembledWords.map((w, posIdx) => (
                       <button
-                        key={`${w}-${i}`}
+                        key={`${w}-${posIdx}`}
+                        disabled={Boolean(feedback)}
                         onClick={() =>
-                          !feedback &&
-                          setAssembledWords((prev) => prev.filter((_, idx) => idx !== i))
+                          setSelectedChipIndices((prev) =>
+                            prev.filter((_, idx) => idx !== posIdx)
+                          )
                         }
                         className="rounded-lg bg-[#2D4F3E] px-2.5 py-1 text-xs font-semibold text-white"
                       >
@@ -311,21 +339,29 @@ export const GamesPage: React.FC = () => {
                   )}
                 </div>
                 <div className="flex flex-wrap gap-2">
-                  {currentQuizEx.options.map((w, i) => (
+                  {currentQuizEx.options.map((w, chipIdx) => {
+                    const isUsed = selectedChipIndices.includes(chipIdx);
+                    return (
+                      <button
+                        key={`${w}-${chipIdx}`}
+                        disabled={isUsed || Boolean(feedback)}
+                        onClick={() =>
+                          setSelectedChipIndices((prev) => [...prev, chipIdx])
+                        }
+                        className={`rounded-lg border px-3 py-1.5 text-xs font-semibold transition ${
+                          isUsed
+                            ? 'border-[#E2E0D8] bg-[#EFECE6] text-[#8C9690] opacity-50 cursor-not-allowed'
+                            : 'border-[#D5D2C8] bg-white text-[#1F2924] hover:border-[#2D4F3E]'
+                        }`}
+                      >
+                        {w}
+                      </button>
+                    );
+                  })}
+                  {selectedChipIndices.length > 0 && !feedback && (
                     <button
-                      key={`${w}-${i}`}
-                      onClick={() =>
-                        !feedback && setAssembledWords((prev) => [...prev, w])
-                      }
-                      className="rounded-lg border border-[#D5D2C8] bg-white px-3 py-1.5 text-xs font-semibold text-[#1F2924] hover:border-[#2D4F3E]"
-                    >
-                      {w}
-                    </button>
-                  ))}
-                  {assembledWords.length > 0 && !feedback && (
-                    <button
-                      onClick={() => setAssembledWords([])}
-                      className="inline-flex items-center gap-1 text-xs text-[#5A655E]"
+                      onClick={() => setSelectedChipIndices([])}
+                      className="inline-flex items-center gap-1 text-xs text-[#5A655E] hover:text-red-700"
                     >
                       <RotateCcw className="h-3 w-3" /> Сброс
                     </button>
@@ -350,16 +386,17 @@ export const GamesPage: React.FC = () => {
               {!feedback ? (
                 <button
                   onClick={handleCheckQuizAnswer}
-                  className="rounded-xl bg-[#2D4F3E] px-5 py-2.5 text-sm font-semibold text-white"
+                  disabled={!currentAnswer}
+                  className="rounded-xl bg-[#2D4F3E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#223C2F] disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   Проверить
                 </button>
               ) : (
                 <button
                   onClick={handleNextQuizStep}
-                  className="rounded-xl bg-[#2D4F3E] px-5 py-2.5 text-sm font-semibold text-white"
+                  className="rounded-xl bg-[#2D4F3E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#223C2F]"
                 >
-                  Продолжить →
+                  {exIndex + 1 < activeExercises.length ? 'Следующее задание →' : 'Завершить уровень →'}
                 </button>
               )}
             </div>

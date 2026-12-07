@@ -1,6 +1,5 @@
 import { Word, Lesson, GameLevel, Story, Achievement } from '../types';
 
-
 export const INITIAL_WORDS: Word[] = [
   // Приветствия и Знакомство
   {
@@ -190,7 +189,7 @@ export const INITIAL_WORDS: Word[] = [
     exampleRussian: 'Сегодня большой национальный праздник.',
     topic: 'daily',
     difficulty: 'A2',
-  }
+  },
 ];
 
 export const WORDLE_DICTIONARY_5_LETTERS: { word: string; translation: string }[] = [
@@ -219,7 +218,8 @@ export const INITIAL_LESSONS: Lesson[] = [
     topic: 'greetings',
     topicLabel: 'Приветствия',
     difficulty: 'A1',
-    description: 'Научитесь здороваться, благодарить и начинать дружеский разговор на башкирском языке.',
+    description:
+      'Научитесь здороваться, благодарить и начинать дружеский разговор на башкирском языке.',
     wordIds: ['w1', 'w2', 'w3', 'w4'],
     xpReward: 50,
     exercises: [
@@ -230,7 +230,8 @@ export const INITIAL_LESSONS: Lesson[] = [
         targetWordId: 'w1',
         options: ['Һаумыһығыҙ', 'Рәхмәт', 'Ғаилә', 'Китап'],
         correctAnswer: 'Һаумыһығыҙ',
-        explanation: 'Форма «Һаумыһығыҙ» используется при уважительном обращении или к нескольким людям.'
+        explanation:
+          'Форма «Һаумыһығыҙ» используется при уважительном обращении или к нескольким людям.',
       },
       {
         id: 'ex-1-2',
@@ -247,8 +248,16 @@ export const INITIAL_LESSONS: Lesson[] = [
         targetWordId: 'w2',
         options: ['дуҫым!', 'Сәләм,', 'ҙур', 'китап'],
         correctAnswer: 'Сәләм, дуҫым!',
-      }
-    ]
+      },
+      {
+        id: 'ex-1-4',
+        type: 'sentence-builder',
+        question: 'Соберите фразу: «Наша дружба очень крепкая»',
+        targetWordId: 'w4',
+        options: ['көслө.', 'Беҙҙең', 'бик', 'дуҫлыҡ', 'ваҡыт'],
+        correctAnswer: 'Беҙҙең дуҫлыҡ бик көслө.',
+      },
+    ],
   },
   {
     id: 'lesson-2',
@@ -278,13 +287,21 @@ export const INITIAL_LESSONS: Lesson[] = [
       },
       {
         id: 'ex-2-3',
+        type: 'multiple-choice',
+        question: 'Какое слово переводится как «Младший брат»?',
+        targetWordId: 'w8',
+        options: ['Атай', 'Ҡусты', 'Өләсәй', 'Дуҫлыҡ'],
+        correctAnswer: 'Ҡусты',
+      },
+      {
+        id: 'ex-2-4',
         type: 'sentence-builder',
         question: 'Соберите предложение: «Мама готовит вкусный суп»',
         targetWordId: 'w6',
         options: ['аш', 'Әсәй', 'бешерә.', 'тәмле'],
         correctAnswer: 'Әсәй тәмле аш бешерә.',
-      }
-    ]
+      },
+    ],
   },
   {
     id: 'lesson-3',
@@ -311,8 +328,24 @@ export const INITIAL_LESSONS: Lesson[] = [
         targetWordId: 'w11',
         options: ['Бульон / Суп', 'Праздник', 'Книга', 'Улица'],
         correctAnswer: 'Бульон / Суп',
-      }
-    ]
+      },
+      {
+        id: 'ex-3-3',
+        type: 'multiple-choice',
+        question: 'Какое слово означает «Ягода»?',
+        targetWordId: 'w12',
+        options: ['Еләк', 'Икмәк', 'Дәрес', 'Китап'],
+        correctAnswer: 'Еләк',
+      },
+      {
+        id: 'ex-3-4',
+        type: 'sentence-builder',
+        question: 'Соберите предложение: «На столе стоит тёплый хлеб»',
+        targetWordId: 'w10',
+        options: ['икмәк', 'Өҫтәлдә', 'тора.', 'йылы', 'һурпа'],
+        correctAnswer: 'Өҫтәлдә йылы икмәк тора.',
+      },
+    ],
   },
   {
     id: 'lesson-4',
@@ -334,14 +367,30 @@ export const INITIAL_LESSONS: Lesson[] = [
       },
       {
         id: 'ex-4-2',
+        type: 'multiple-choice',
+        question: 'Какое слово означает «Урок / Занятие»?',
+        targetWordId: 'w14',
+        options: ['Дәрес', 'Урам', 'Байрам', 'Ғаилә'],
+        correctAnswer: 'Дәрес',
+      },
+      {
+        id: 'ex-4-3',
         type: 'sentence-builder',
         question: 'Соберите фразу: «Эта книга очень интересная»',
         targetWordId: 'w13',
         options: ['бик', 'китап', 'Был', 'ҡыҙыҡлы.'],
         correctAnswer: 'Был китап бик ҡыҙыҡлы.',
-      }
-    ]
-  }
+      },
+      {
+        id: 'ex-4-4',
+        type: 'sentence-builder',
+        question: 'Соберите фразу: «Урок башкирского языка начался»',
+        targetWordId: 'w14',
+        options: ['дәресе', 'Башҡорт', 'башланды.', 'теле', 'китап'],
+        correctAnswer: 'Башҡорт теле дәресе башланды.',
+      },
+    ],
+  },
 ];
 
 export const INITIAL_GAME_LEVELS: GameLevel[] = [
@@ -354,7 +403,7 @@ export const INITIAL_GAME_LEVELS: GameLevel[] = [
     gameType: 'wordle',
     requiredXpToUnlock: 0,
     xpReward: 40,
-    config: { wordleTargetWord: 'СӘЛӘМ' }
+    config: { wordleTargetWord: 'СӘЛӘМ' },
   },
   {
     id: 'level-2',
@@ -373,7 +422,7 @@ export const INITIAL_GAME_LEVELS: GameLevel[] = [
           question: 'Что означает «Рәхмәт»?',
           targetWordId: 'w3',
           options: ['Спасибо', 'Привет', 'Семья', 'Хлеб'],
-          correctAnswer: 'Спасибо'
+          correctAnswer: 'Спасибо',
         },
         {
           id: 'lvl2-ex2',
@@ -381,10 +430,10 @@ export const INITIAL_GAME_LEVELS: GameLevel[] = [
           question: 'Как сказать «Дружба»?',
           targetWordId: 'w4',
           options: ['Дуҫлыҡ', 'Ваҡыт', 'Белем', 'Дәрес'],
-          correctAnswer: 'Дуҫлыҡ'
-        }
-      ]
-    }
+          correctAnswer: 'Дуҫлыҡ',
+        },
+      ],
+    },
   },
   {
     id: 'level-3',
@@ -397,8 +446,8 @@ export const INITIAL_GAME_LEVELS: GameLevel[] = [
     xpReward: 60,
     config: {
       wordSearchWords: ['ҒАИЛӘ', 'ӘСӘЙ', 'АТАЙ', 'ҠУСТЫ'],
-      wordSearchGridSize: 7
-    }
+      wordSearchGridSize: 7,
+    },
   },
   {
     id: 'level-4',
@@ -409,7 +458,7 @@ export const INITIAL_GAME_LEVELS: GameLevel[] = [
     gameType: 'wordle',
     requiredXpToUnlock: 120,
     xpReward: 50,
-    config: { wordleTargetWord: 'ВАҠЫТ' }
+    config: { wordleTargetWord: 'ВАҠЫТ' },
   },
   {
     id: 'level-5',
@@ -422,8 +471,8 @@ export const INITIAL_GAME_LEVELS: GameLevel[] = [
     xpReward: 60,
     config: {
       wordSearchWords: ['ИКМӘК', 'ҺУРПА', 'ЕЛӘК'],
-      wordSearchGridSize: 7
-    }
+      wordSearchGridSize: 7,
+    },
   },
   {
     id: 'level-6',
@@ -442,10 +491,10 @@ export const INITIAL_GAME_LEVELS: GameLevel[] = [
           question: 'Соберите: «Большое спасибо за вашу помощь»',
           targetWordId: 'w3',
           options: ['рәхмәт.', 'Ярҙамығыҙ', 'ҙур', 'өсөн'],
-          correctAnswer: 'Ярҙамығыҙ өсөн ҙур рәхмәт.'
-        }
-      ]
-    }
+          correctAnswer: 'Ярҙамығыҙ өсөн ҙур рәхмәт.',
+        },
+      ],
+    },
   },
   {
     id: 'level-7',
@@ -456,7 +505,7 @@ export const INITIAL_GAME_LEVELS: GameLevel[] = [
     gameType: 'wordle',
     requiredXpToUnlock: 280,
     xpReward: 70,
-    config: { wordleTargetWord: 'ЙЫЛҒА' }
+    config: { wordleTargetWord: 'ЙЫЛҒА' },
   },
   {
     id: 'level-8',
@@ -469,8 +518,8 @@ export const INITIAL_GAME_LEVELS: GameLevel[] = [
     xpReward: 75,
     config: {
       wordSearchWords: ['КИТАП', 'ДӘРЕС', 'БЕЛЕМ'],
-      wordSearchGridSize: 7
-    }
+      wordSearchGridSize: 7,
+    },
   },
   {
     id: 'level-9',
@@ -489,10 +538,10 @@ export const INITIAL_GAME_LEVELS: GameLevel[] = [
           question: 'Соберите: «Урок башкирского языка начался»',
           targetWordId: 'w14',
           options: ['теле', 'Башҡорт', 'башланды.', 'дәресе'],
-          correctAnswer: 'Башҡорт теле дәресе башланды.'
-        }
-      ]
-    }
+          correctAnswer: 'Башҡорт теле дәресе башланды.',
+        },
+      ],
+    },
   },
   {
     id: 'level-10',
@@ -503,8 +552,8 @@ export const INITIAL_GAME_LEVELS: GameLevel[] = [
     gameType: 'wordle',
     requiredXpToUnlock: 470,
     xpReward: 100,
-    config: { wordleTargetWord: 'БЕЛЕМ' }
-  }
+    config: { wordleTargetWord: 'БЕЛЕМ' },
+  },
 ];
 
 export const INITIAL_STORIES: Story[] = [
@@ -513,26 +562,28 @@ export const INITIAL_STORIES: Story[] = [
     title: 'Татыу ғаилә (Дружная семья)',
     topicLabel: 'Семья',
     difficulty: 'A1',
-    bashkirText: 'Сәләм! Минең исемем Айбулат. Минең ғаиләм ҙур һәм татыу. Өйҙә әсәй тәмле һурпа һәм йылы икмәк бешерә. Атай эштән ҡайтты. Киисен өләсәй беҙгә ҡыҙыҡлы китап уҡый.',
-    russianTranslation: 'Привет! Меня зовут Айбулат. Моя семья большая и дружная. Дома мама готовит вкусный суп и печёт тёплый хлеб. Папа вернулся с работы. Вечером бабушка читает нам интересную книгу.',
+    bashkirText:
+      'Сәләм! Минең исемем Айбулат. Минең ғаиләм ҙур һәм татыу. Өйҙә әсәй тәмле һурпа һәм йылы икмәк бешерә. Атай эштән ҡайтты. Кисен өләсәй беҙгә ҡыҙыҡлы китап уҡый.',
+    russianTranslation:
+      'Привет! Меня зовут Айбулат. Моя семья большая и дружная. Дома мама готовит вкусный суп и печёт тёплый хлеб. Папа вернулся с работы. Вечером бабушка читает нам интересную книгу.',
     vocabularyMap: {
       'Сәләм!': 'Привет!',
-      'Минең': 'Моё / моя',
-      'исемем': 'моё имя',
-      'ғаиләм': 'моя семья',
-      'ҙур': 'большая',
+      Минең: 'Моё / моя',
+      исемем: 'моё имя',
+      ғаиләм: 'моя семья',
+      ҙур: 'большая',
       'татыу.': 'дружная',
-      'Өйҙә': 'Дома',
-      'әсәй': 'мама',
-      'тәмле': 'вкусный',
-      'һурпа': 'бульон / суп',
-      'икмәк': 'хлеб',
+      Өйҙә: 'Дома',
+      әсәй: 'мама',
+      тәмле: 'вкусный',
+      һурпа: 'бульон / суп',
+      икмәк: 'хлеб',
       'бешерә.': 'готовит / печёт',
-      'Атай': 'Папа',
-      'өләсәй': 'бабушка',
-      'ҡыҙыҡлы': 'интересную',
-      'китап': 'книгу',
-      'уҡый.': 'читает'
+      Атай: 'Папа',
+      өләсәй: 'бабушка',
+      ҡыҙыҡлы: 'интересную',
+      китап: 'книгу',
+      'уҡый.': 'читает',
     },
     xpReward: 60,
     questions: [
@@ -542,19 +593,15 @@ export const INITIAL_STORIES: Story[] = [
         options: [
           'Вкусный суп и тёплый хлеб (һурпа һәм икмәк)',
           'Собирает лесные ягоды (еләк)',
-          'Читает интересную книгу (китап)'
+          'Читает интересную книгу (китап)',
         ],
-        correctAnswerIndex: 0
+        correctAnswerIndex: 0,
       },
       {
         id: 'sq-2',
         question: 'Кто вечером читает интересную книгу?',
-        options: [
-          'Папа (Атай)',
-          'Бабушка (Өләсәй)',
-          'Младший брат (Ҡусты)'
-        ],
-        correctAnswerIndex: 1
+        options: ['Папа (Атай)', 'Бабушка (Өләсәй)', 'Младший брат (Ҡусты)'],
+        correctAnswerIndex: 1,
       },
       {
         id: 'sq-3',
@@ -562,31 +609,33 @@ export const INITIAL_STORIES: Story[] = [
         options: [
           'Большая и дружная (ҙур һәм татыу)',
           'Маленькая (бәләкәй)',
-          'В тексте об этом не говорится'
+          'В тексте об этом не говорится',
         ],
-        correctAnswerIndex: 0
-      }
-    ]
+        correctAnswerIndex: 0,
+      },
+    ],
   },
   {
     id: 'story-2',
     title: 'Университетта көн (День в университете)',
     topicLabel: 'Университет',
     difficulty: 'A2',
-    bashkirText: 'Бөгөн иртән башҡорт теле дәресе башланды. Беҙ яңы һүҙҙәр өйрәнәбеҙ һәм китап уҡыйбыҙ. Уҡытыусы әйтә: «Белем — иң ҙур байлыҡ». Дәрестән һуң минең буш ваҡытым бар.',
-    russianTranslation: 'Сегодня утром начался урок башкирского языка. Мы учим новые слова и читаем книгу. Учитель говорит: «Знание — самое большое богатство». После урока у меня есть свободное время.',
+    bashkirText:
+      'Бөгөн иртән башҡорт теле дәресе башланды. Беҙ яңы һүҙҙәр өйрәнәбеҙ һәм китап уҡыйбыҙ. Уҡытыусы әйтә: «Белем — иң ҙур байлыҡ». Дәрестән һуң минең буш ваҡытым бар.',
+    russianTranslation:
+      'Сегодня утром начался урок башкирского языка. Мы учим новые слова и читаем книгу. Учитель говорит: «Знание — самое большое богатство». После урока у меня есть свободное время.',
     vocabularyMap: {
-      'Бөгөн': 'Сегодня',
-      'иртән': 'утром',
-      'дәресе': 'урок',
+      Бөгөн: 'Сегодня',
+      иртән: 'утром',
+      дәресе: 'урок',
       'башланды.': 'начался',
-      'яңы': 'новые',
-      'һүҙҙәр': 'слова',
-      'китап': 'книга',
-      'Белем': 'Знание',
+      яңы: 'новые',
+      һүҙҙәр: 'слова',
+      китап: 'книга',
+      Белем: 'Знание',
       'байлыҡ».': 'богатство',
-      'буш': 'свободное',
-      'ваҡытым': 'моё время'
+      буш: 'свободное',
+      ваҡытым: 'моё время',
     },
     xpReward: 70,
     questions: [
@@ -596,9 +645,9 @@ export const INITIAL_STORIES: Story[] = [
         options: [
           'Урок башкирского языка (башҡорт теле дәресе)',
           'Урок математики',
-          'Урок истории'
+          'Урок истории',
         ],
-        correctAnswerIndex: 0
+        correctAnswerIndex: 0,
       },
       {
         id: 'sq-2-2',
@@ -606,9 +655,9 @@ export const INITIAL_STORIES: Story[] = [
         options: [
           'Дружба — главная сила',
           'Знание — самое большое богатство',
-          'Время — деньги'
+          'Время — деньги',
         ],
-        correctAnswerIndex: 1
+        correctAnswerIndex: 1,
       },
       {
         id: 'sq-2-3',
@@ -616,53 +665,140 @@ export const INITIAL_STORIES: Story[] = [
         options: [
           'Свободное время (буш ваҡыт)',
           'Новый экзамен',
-          'Поездка домой'
+          'Поездка домой',
         ],
-        correctAnswerIndex: 0
-      }
-    ]
-  }
+        correctAnswerIndex: 0,
+      },
+    ],
+  },
 ];
 
 export const INITIAL_ACHIEVEMENTS: Achievement[] = [
+  // Ветка 1: Словарный запас
   {
-    id: 'ach-first-words',
-    title: 'Тәүге аҙым (Первый шаг)',
-    description: 'Изучите первые 5 башкирских слов.',
+    id: 'ach-words-5',
+    title: 'Первые слова (I)',
+    description: 'Изучите первые 5 башкирских слов',
     iconName: 'BookOpen',
     conditionType: 'words_learned',
-    threshold: 5
+    threshold: 5,
   },
   {
-    id: 'ach-polyglot',
-    title: 'Һүҙ оҫтаһы (Мастер слова)',
-    description: 'Изучите 12 башкирских слов.',
+    id: 'ach-words-10',
+    title: 'Словарный запас (II)',
+    description: 'Изучите 10 башкирских слов',
+    iconName: 'BookOpen',
+    conditionType: 'words_learned',
+    threshold: 10,
+  },
+  {
+    id: 'ach-words-25',
+    title: 'Уверенный старт (III)',
+    description: 'Изучите 25 башкирских слов',
     iconName: 'Award',
     conditionType: 'words_learned',
-    threshold: 12
+    threshold: 25,
   },
   {
-    id: 'ach-xp-100',
-    title: 'Алдынғы уҡыусы (Прилежный ученик)',
-    description: 'Наберите 100 очков опыта (XP).',
+    id: 'ach-words-50',
+    title: 'Хранитель языка (IV)',
+    description: 'Изучите 50 башкирских слов',
+    iconName: 'Trophy',
+    conditionType: 'words_learned',
+    threshold: 50,
+  },
+
+  // Ветка 2: Опыт (XP)
+  {
+    id: 'ach-xp-50',
+    title: 'Первые успехи (I)',
+    description: 'Наберите 50 очков опыта (XP)',
     iconName: 'Zap',
     conditionType: 'xp_earned',
-    threshold: 100
+    threshold: 50,
   },
   {
-    id: 'ach-xp-300',
-    title: 'Башҡорт теле белгесе (Знаток языка)',
-    description: 'Наберите 300 очков опыта (XP).',
+    id: 'ach-xp-200',
+    title: 'Упорный ученик (II)',
+    description: 'Наберите 200 очков опыта (XP)',
+    iconName: 'Zap',
+    conditionType: 'xp_earned',
+    threshold: 200,
+  },
+  {
+    id: 'ach-xp-500',
+    title: 'Знаток башкирского (III)',
+    description: 'Наберите 500 очков опыта (XP)',
+    iconName: 'Award',
+    conditionType: 'xp_earned',
+    threshold: 500,
+  },
+  {
+    id: 'ach-xp-1000',
+    title: 'Мастер платформы (IV)',
+    description: 'Наберите 1000 очков опыта (XP)',
     iconName: 'Trophy',
     conditionType: 'xp_earned',
-    threshold: 300
+    threshold: 1000,
+  },
+
+  // Ветка 3: Игровые уровни
+  {
+    id: 'ach-games-1',
+    title: 'Первая победа (I)',
+    description: 'Пройдите 1 игровой уровень (Wordle или Филворд)',
+    iconName: 'Gamepad2',
+    conditionType: 'games_won',
+    threshold: 1,
   },
   {
     id: 'ach-games-3',
-    title: 'Уйынсы (Игрок)',
-    description: 'Пройдите 3 игровых уровня на карте.',
+    title: 'Игрок (II)',
+    description: 'Пройдите 3 игровых уровня',
     iconName: 'Gamepad2',
     conditionType: 'games_won',
-    threshold: 3
-  }
+    threshold: 3,
+  },
+  {
+    id: 'ach-games-6',
+    title: 'Тактик слов (III)',
+    description: 'Пройдите 6 игровых уровней',
+    iconName: 'Award',
+    conditionType: 'games_won',
+    threshold: 6,
+  },
+  {
+    id: 'ach-games-10',
+    title: 'Чемпион карты (IV)',
+    description: 'Пройдите все 10 игровых уровней',
+    iconName: 'Trophy',
+    conditionType: 'games_won',
+    threshold: 10,
+  },
+
+  // Ветка 4: Серия дней
+  {
+    id: 'ach-streak-3',
+    title: 'Ритм обучения (I)',
+    description: 'Занимайтесь 3 дня подряд',
+    iconName: 'Zap',
+    conditionType: 'streak_days',
+    threshold: 3,
+  },
+  {
+    id: 'ach-streak-7',
+    title: 'Неделя без пропусков (II)',
+    description: 'Поддерживайте серию 7 дней подряд',
+    iconName: 'Award',
+    conditionType: 'streak_days',
+    threshold: 7,
+  },
+  {
+    id: 'ach-streak-14',
+    title: 'Железная привычка (III)',
+    description: 'Поддерживайте серию 14 дней подряд',
+    iconName: 'Trophy',
+    conditionType: 'streak_days',
+    threshold: 14,
+  },
 ];
