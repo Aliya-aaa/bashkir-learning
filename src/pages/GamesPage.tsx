@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback, useRef } from 'react';
+import React, { useEffect, useState, useCallback, useRef, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Lock,
@@ -12,7 +12,7 @@ import {
   RotateCcw,
 } from 'lucide-react';
 import { learningService } from '../services/learningService';
-import { INITIAL_GAME_LEVELS } from '../data/mockData';
+import { COURSE_STAGES, INITIAL_GAME_LEVELS } from '../data/mockData';
 import { Exercise, GameLevel } from '../types';
 import { LoadingState, ErrorState } from '../components/common/AsyncStateView';
 
@@ -32,8 +32,8 @@ export const GamesPage: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [profile, setProfile] = useState(() => learningService.getProfileSync());
+  const [selectedStage, setSelectedStage] = useState<number | 'all'>('all');
 
-  // Состояние для встроенного прохождения смешанных уровней (Уровни 2, 6, 9)
   const [activeQuizLevel, setActiveQuizLevel] = useState<GameLevel | null>(null);
   const [activeExercises, setActiveExercises] = useState<Exercise[]>([]);
   const [exIndex, setExIndex] = useState(0);
@@ -71,15 +71,21 @@ export const GamesPage: React.FC = () => {
     return () => window.removeEventListener('bashkir-progress-updated', sync);
   }, []);
 
+  const visibleLevels = useMemo(() => {
+    if (selectedStage === 'all') return levels;
+    return levels.filter((lvl) => (lvl.stage ?? 1) === selectedStage);
+  }, [levels, selectedStage]);
+
   if (loading) return <LoadingState lines={4} />;
   if (error) return <ErrorState message={error} onRetry={loadLevels} />;
 
-  const isLevelUnlocked = (lvl: GameLevel, index: number): boolean => {
-    if (index === 0) return true;
-    const prevLevel = levels[index - 1];
+  // Проверка открытия уровня по номеру предыдущего или накопленному XP
+  const isLevelUnlocked = (lvl: GameLevel): boolean => {
+    if (lvl.levelNumber <= 1) return true;
+    const prevLevel = levels.find((l) => l.levelNumber === lvl.levelNumber - 1);
     const prevCompleted =
       prevLevel && profile.completedGameLevelIds.includes(prevLevel.id);
-    return prevCompleted || profile.xp >= lvl.requiredXpToUnlock;
+    return Boolean(prevCompleted) || profile.xp >= lvl.requiredXpToUnlock;
   };
 
   const handleStartLevel = (lvl: GameLevel) => {
@@ -161,10 +167,10 @@ export const GamesPage: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 rounded-3xl border border-[#E2E0D8] bg-white p-6">
         <div>
           <h1 className="text-2xl font-bold text-[#1F2924]">
-            Игровая карта (10 уровней)
+            Игровая карта ({levels.length} уровней)
           </h1>
           <p className="text-sm text-[#5A655E]">
-            Проходите уровни по порядку или набирайте XP, чтобы открывать новые испытания
+            Пройдено: {profile.completedGameLevelIds.length} из {levels.length} • Сложность растёт от этапа к этапу
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5">
@@ -176,7 +182,7 @@ export const GamesPage: React.FC = () => {
             Быстрый Wordle
           </button>
           <button
-            onClick={() => navigate('/games/word-search/level-3')}
+            onClick={() => navigate('/games/word-search/free')}
             className="inline-flex items-center gap-2 rounded-xl border border-[#D5D2C8] bg-[#F7F6F2] px-4 py-2.5 text-xs font-semibold text-[#1F2924] hover:bg-[#EAE7DF]"
           >
             <Grid className="h-4 w-4 text-[#2D4F3E]" />
@@ -185,11 +191,40 @@ export const GamesPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Карта из 10 последовательных уровней */}
+      {/* Фильтр по этапам */}
+      <div className="flex flex-wrap gap-2">
+        <button
+          type="button"
+          onClick={() => setSelectedStage('all')}
+          className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+            selectedStage === 'all'
+              ? 'bg-[#2D4F3E] text-white'
+              : 'border border-[#E2E0D8] bg-white text-[#5A655E] hover:border-[#2D4F3E]'
+          }`}
+        >
+          Все этапы ({levels.length})
+        </button>
+        {COURSE_STAGES.map((st) => (
+          <button
+            key={st.id}
+            type="button"
+            onClick={() => setSelectedStage(st.id)}
+            className={`rounded-xl px-3.5 py-2 text-xs font-bold transition ${
+              selectedStage === st.id
+                ? 'bg-[#2D4F3E] text-white'
+                : 'border border-[#E2E0D8] bg-white text-[#5A655E] hover:border-[#2D4F3E]'
+            }`}
+          >
+            Этап {st.id}
+          </button>
+        ))}
+      </div>
+
+      {/* Карточки уровней */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {levels.map((lvl, index) => {
+        {visibleLevels.map((lvl) => {
           const isCompleted = profile.completedGameLevelIds.includes(lvl.id);
-          const unlocked = isLevelUnlocked(lvl, index);
+          const unlocked = isLevelUnlocked(lvl);
 
           return (
             <div
@@ -205,7 +240,7 @@ export const GamesPage: React.FC = () => {
               <div>
                 <div className="flex items-center justify-between gap-2 mb-3">
                   <span className="inline-flex items-center gap-1.5 rounded-lg bg-[#E6EFEA] px-2.5 py-1 text-xs font-bold text-[#2D4F3E]">
-                    Уровень {lvl.levelNumber} • {lvl.topicLabel}
+                    {lvl.topicLabel}
                   </span>
 
                   {isCompleted ? (
@@ -273,7 +308,7 @@ export const GamesPage: React.FC = () => {
         })}
       </div>
 
-      {/* Модальное окно для смешанных уровней (Уровни 2, 6, 9) */}
+      {/* Модальное окно для тестовых/конструкторных уровней */}
       {activeQuizLevel && currentQuizEx && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <div className="w-full max-w-xl rounded-3xl bg-white p-6 sm:p-8 shadow-xl space-y-5">
@@ -396,7 +431,9 @@ export const GamesPage: React.FC = () => {
                   onClick={handleNextQuizStep}
                   className="rounded-xl bg-[#2D4F3E] px-5 py-2.5 text-sm font-semibold text-white hover:bg-[#223C2F]"
                 >
-                  {exIndex + 1 < activeExercises.length ? 'Следующее задание →' : 'Завершить уровень →'}
+                  {exIndex + 1 < activeExercises.length
+                    ? 'Следующее задание →'
+                    : 'Завершить уровень →'}
                 </button>
               )}
             </div>

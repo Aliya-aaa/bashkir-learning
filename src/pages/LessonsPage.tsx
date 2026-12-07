@@ -1,8 +1,9 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { Search, BookOpen, CheckCircle2, ArrowRight, Filter } from 'lucide-react';
 import { learningService } from '../services/learningService';
-import { Lesson, DifficultyLevel, UserProfile } from '../types';
+import { COURSE_STAGES } from '../data/mockData';
+import { Lesson, UserProfile } from '../types';
 import { LoadingState, ErrorState, EmptyState } from '../components/common/AsyncStateView';
 
 export const LessonsPage: React.FC = () => {
@@ -13,7 +14,7 @@ export const LessonsPage: React.FC = () => {
 
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedTopic, setSelectedTopic] = useState<string>('all');
-  const [selectedDifficulty, setSelectedDifficulty] = useState<DifficultyLevel | 'all'>('all');
+  const [selectedStage, setSelectedStage] = useState<number | 'all'>('all');
 
   const loadLessons = useCallback(async () => {
     setLoading(true);
@@ -42,22 +43,27 @@ export const LessonsPage: React.FC = () => {
     return () => window.removeEventListener('bashkir-progress-updated', syncProfile);
   }, []);
 
+  const sortedLessons = useMemo(
+    () => [...lessons].sort((a, b) => (a.stage ?? 1) - (b.stage ?? 1)),
+    [lessons]
+  );
+
   if (loading) return <LoadingState lines={4} />;
   if (error) return <ErrorState message={error} onRetry={loadLessons} />;
 
-  const topics = Array.from(new Set(lessons.map((l) => l.topicLabel)));
+  const topics = Array.from(new Set(sortedLessons.map((l) => l.topicLabel)));
 
-  const filteredLessons = lessons.filter((lesson) => {
+  const filteredLessons = sortedLessons.filter((lesson) => {
     const matchesSearch =
       lesson.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
       lesson.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
       lesson.topicLabel.toLowerCase().includes(searchQuery.toLowerCase());
 
     const matchesTopic = selectedTopic === 'all' || lesson.topicLabel === selectedTopic;
-    const matchesDiff =
-      selectedDifficulty === 'all' || lesson.difficulty === selectedDifficulty;
+    const matchesStage =
+      selectedStage === 'all' || (lesson.stage ?? 1) === selectedStage;
 
-    return matchesSearch && matchesTopic && matchesDiff;
+    return matchesSearch && matchesTopic && matchesStage;
   });
 
   return (
@@ -65,13 +71,13 @@ export const LessonsPage: React.FC = () => {
       <div>
         <h1 className="text-2xl font-bold text-[#1F2924]">Каталог уроков</h1>
         <p className="text-sm text-[#5A655E]">
-          Изучайте башкирские слова на карточках с примерами и закрепляйте тему в интерактивных упражнениях
+          Проходите этапы последовательно — от первых приветствий к свободному построению фраз
         </p>
       </div>
 
       {/* Панель поиска и фильтрации */}
       <div className="grid grid-cols-1 gap-3 rounded-2xl border border-[#E2E0D8] bg-white p-4 md:grid-cols-12">
-        <div className="relative md:col-span-6">
+        <div className="relative md:col-span-5">
           <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[#5A655E]" />
           <input
             type="text"
@@ -99,16 +105,21 @@ export const LessonsPage: React.FC = () => {
           </select>
         </div>
 
-        <div className="md:col-span-3">
+        <div className="md:col-span-4">
           <select
-            value={selectedDifficulty}
-            onChange={(e) => setSelectedDifficulty(e.target.value as DifficultyLevel | 'all')}
-            aria-label="Фильтр по уровню сложности"
+            value={selectedStage === 'all' ? 'all' : String(selectedStage)}
+            onChange={(e) =>
+              setSelectedStage(e.target.value === 'all' ? 'all' : Number(e.target.value))
+            }
+            aria-label="Фильтр по этапу курса"
             className="w-full rounded-xl border border-[#D5D2C8] bg-[#F7F6F2] px-3 py-2 text-sm text-[#1F2924] focus:border-[#2D4F3E] focus:outline-none"
           >
-            <option value="all">Любая сложность</option>
-            <option value="A1">Уровень A1 (Начальный)</option>
-            <option value="A2">Уровень A2 (Базовый)</option>
+            <option value="all">Все этапы курса ({COURSE_STAGES.length})</option>
+            {COURSE_STAGES.map((st) => (
+              <option key={st.id} value={st.id}>
+                {st.title}
+              </option>
+            ))}
           </select>
         </div>
       </div>
@@ -122,7 +133,7 @@ export const LessonsPage: React.FC = () => {
           onAction={() => {
             setSearchQuery('');
             setSelectedTopic('all');
-            setSelectedDifficulty('all');
+            setSelectedStage('all');
           }}
         />
       ) : (
@@ -147,11 +158,11 @@ export const LessonsPage: React.FC = () => {
                 <div>
                   <div className="flex items-center justify-between gap-2 mb-3">
                     <div className="flex items-center gap-2">
-                      <span className="rounded-lg bg-[#E6EFEA] px-2.5 py-1 text-xs font-semibold text-[#2D4F3E]">
-                        {lesson.topicLabel}
+                      <span className="rounded-lg bg-[#E6EFEA] px-2.5 py-1 text-xs font-bold text-[#2D4F3E]">
+                        Этап {lesson.stage ?? 1}
                       </span>
-                      <span className="rounded-lg border border-[#E2E0D8] px-2 py-0.5 text-xs font-medium text-[#5A655E]">
-                        {lesson.difficulty}
+                      <span className="rounded-lg border border-[#E2E0D8] px-2.5 py-0.5 text-xs font-medium text-[#5A655E]">
+                        {lesson.topicLabel}
                       </span>
                     </div>
                     {isCompleted ? (
@@ -176,7 +187,8 @@ export const LessonsPage: React.FC = () => {
                   <div className="mb-4">
                     <div className="flex justify-between text-xs text-[#5A655E] mb-1">
                       <span>
-                        Слов: {learnedInLesson} из {lesson.wordIds.length} • Заданий: {lesson.exercises.length}
+                        Слов: {learnedInLesson} из {lesson.wordIds.length} • Заданий:{' '}
+                        {lesson.exercises.length}
                       </span>
                       <span>{progressPercent}%</span>
                     </div>

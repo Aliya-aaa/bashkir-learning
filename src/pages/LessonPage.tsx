@@ -108,7 +108,6 @@ export const LessonPage: React.FC = () => {
     setProfile({ ...updated });
   };
 
-  // --- ЛОГИКА УПРАЖНЕНИЙ И КОНСТРУКТОРА ПРЕДЛОЖЕНИЙ ---
   const currentExercise = lesson.exercises[currentExIndex];
   const assembledWords =
     currentExercise?.options
@@ -179,7 +178,7 @@ export const LessonPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <div className="flex items-center justify-between">
         <Link
           to="/lessons"
@@ -214,7 +213,7 @@ export const LessonPage: React.FC = () => {
 
       <div>
         <span className="text-xs font-semibold uppercase tracking-wider text-[#2D4F3E]">
-          {lesson.topicLabel} • Уровень {lesson.difficulty}
+          Этап {lesson.stage ?? 1} • {lesson.topicLabel}
         </span>
         <h1 className="text-2xl font-bold text-[#1F2924]">{lesson.title}</h1>
       </div>
@@ -235,7 +234,7 @@ export const LessonPage: React.FC = () => {
                 }`}
               >
                 <CheckCircle2 className="h-3.5 w-3.5" />
-                {isLearned ? 'Изучено (+10 XP)' : 'Отметить изученным'}
+                {isLearned ? 'Изучено (+5 XP)' : 'Отметить изученным'}
               </button>
 
               <button

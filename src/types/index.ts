@@ -3,24 +3,22 @@ export const BASHKIR_SPECIAL_LETTERS = ['Ә', 'Ө', 'Ү', 'Ғ', 'Ҡ', 'Ң', 'Ҙ'
 export type DifficultyLevel = 'A1' | 'A2' | 'B1';
 
 export type TopicCategory =
-  | 'greetings'    // Приветствия
-  | 'acquaintance' // Знакомство
-  | 'family'       // Семья
-  | 'numbers'      // Числа и время
-  | 'food'         // Еда
-  | 'shopping'     // Покупки
-  | 'city'         // Город и природа
-  | 'university'   // Университет
-  | 'daily';       // Повседневное общение
+  | 'greetings'
+  | 'acquaintance'
+  | 'family'
+  | 'numbers'
+  | 'food'
+  | 'shopping'
+  | 'city'
+  | 'university'
+  | 'daily';
 
-// Этап (глава) курса с растущей сложностью
 export interface Stage {
   id: number;
   title: string;
   description: string;
 }
 
-// Слово в словаре и уроках
 export interface Word {
   id: string;
   stage?: number;
@@ -34,7 +32,6 @@ export interface Word {
   audioUrl?: string;
 }
 
-// Упражнение внутри урока или уровня
 export type ExerciseType =
   | 'multiple-choice'
   | 'matching'
@@ -52,7 +49,6 @@ export interface Exercise {
   explanation?: string;
 }
 
-// Урок в каталоге
 export interface Lesson {
   id: string;
   stage?: number;
@@ -66,7 +62,6 @@ export interface Lesson {
   xpReward: number;
 }
 
-// Уровень на игровой карте
 export interface GameLevel {
   id: string;
   stage?: number;
@@ -86,7 +81,6 @@ export interface GameLevel {
   };
 }
 
-// Мини-история и проверка понимания текста
 export interface StoryQuestion {
   id: string;
   question: string;
@@ -107,7 +101,57 @@ export interface Story {
   xpReward: number;
 }
 
-// Попытка выполнения задания (лог для статистики и SM-2)
+export interface Author {
+  id: string;
+  nameBashkir: string;
+  nameRussian: string;
+  years: string;
+  shortBio: string;
+  famousWorks: string[];
+  wikipediaUrl: string;
+  libraryUrl: string;
+}
+
+export interface BookEpisode {
+  id: string;
+  number: number;
+  title: string;
+  contextRu: string;
+  bashkirText: string;
+  russianTranslation: string;
+  vocabularyMap: Record<string, string>;
+  xpReward: number;
+  questions: StoryQuestion[];
+}
+
+export interface Book {
+  id: string;
+  authorId: string;
+  stage: number;
+  titleBashkir: string;
+  titleRussian: string;
+  genre: string;
+  description: string;
+  isAdapted?: boolean;
+  externalUrl: string;
+  episodes: BookEpisode[];
+}
+
+export interface PoemLine {
+  ba: string;
+  ru: string;
+}
+
+export interface Poem {
+  id: string;
+  authorId: string;
+  stage: number;
+  titleBashkir: string;
+  titleRussian: string;
+  lines: PoemLine[];
+  vocabularyMap: Record<string, string>;
+}
+
 export interface Attempt {
   id: string;
   timestamp: string;
@@ -119,7 +163,6 @@ export interface Attempt {
   responseTimeMs: number;
 }
 
-// Статус интервального повторения слова
 export interface WordReview {
   wordId: string;
   attemptsCount: number;
@@ -132,7 +175,6 @@ export interface WordReview {
   status: 'new' | 'learning' | 'review' | 'mastered';
 }
 
-// Достижение
 export interface Achievement {
   id: string;
   title: string;
@@ -142,7 +184,6 @@ export interface Achievement {
   threshold: number;
 }
 
-// Профиль пользователя и его прогресс
 export interface UserProfile {
   id: string;
   name: string;
@@ -156,5 +197,6 @@ export interface UserProfile {
   completedLessonIds: string[];
   completedGameLevelIds: string[];
   completedStoryIds: string[];
+  completedBookEpisodeIds?: string[];
   unlockedAchievementIds: string[];
 }

@@ -10,6 +10,7 @@ import { WordlePage } from './pages/WordlePage';
 import { WordSearchPage } from './pages/WordSearchPage';
 import { StoriesPage } from './pages/StoriesPage';
 import { StoryPage } from './pages/StoryPage';
+import { BookPage } from './pages/BookPage';
 import { DictionaryPage } from './pages/DictionaryPage';
 import { WordDetailPage } from './pages/WordDetailPage';
 import { ProfilePage } from './pages/ProfilePage';
@@ -30,8 +31,10 @@ export function App() {
             <Route path="games" element={<GamesPage />} />
             <Route path="games/wordle" element={<WordlePage />} />
             <Route path="games/wordle/:levelId" element={<WordlePage />} />
+            <Route path="games/word-search" element={<WordSearchPage />} />
             <Route path="games/word-search/:levelId" element={<WordSearchPage />} />
             <Route path="stories" element={<StoriesPage />} />
+            <Route path="stories/books/:bookId" element={<BookPage />} />
             <Route path="stories/:storyId" element={<StoryPage />} />
             <Route path="dictionary" element={<DictionaryPage />} />
             <Route path="dictionary/:wordId" element={<WordDetailPage />} />

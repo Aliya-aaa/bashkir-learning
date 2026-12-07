@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { learningService } from '../services/learningService';
 import { Achievement, UserProfile } from '../types';
+import { getLevelProgress } from '../utils/progression';
 import { LoadingState, ErrorState } from '../components/common/AsyncStateView';
 
 function getCurrentMetric(profile: UserProfile, ach: Achievement): number {
@@ -55,7 +56,6 @@ export const DashboardPage: React.FC = () => {
     loadDashboard();
   }, [loadDashboard]);
 
-  // Выбираем только по одной следующей невыполненной ступени для каждой ветки достижений
   const activeGoalAchievements = useMemo(() => {
     if (!data) return [];
     const { achievements, profile } = data;
@@ -67,10 +67,18 @@ export const DashboardPage: React.FC = () => {
       byType.set(ach.conditionType, list);
     }
 
-    const nextGoals: { ach: Achievement; tierIndex: number; totalTiers: number; current: number }[] = [];
+    const nextGoals: {
+      ach: Achievement;
+      tierIndex: number;
+      totalTiers: number;
+      current: number;
+    }[] = [];
+
     byType.forEach((list) => {
       const sorted = [...list].sort((a, b) => a.threshold - b.threshold);
-      const nextIdx = sorted.findIndex((a) => !profile.unlockedAchievementIds.includes(a.id));
+      const nextIdx = sorted.findIndex(
+        (a) => !profile.unlockedAchievementIds.includes(a.id)
+      );
       if (nextIdx !== -1) {
         const ach = sorted[nextIdx];
         nextGoals.push({
@@ -104,13 +112,17 @@ export const DashboardPage: React.FC = () => {
     totalWordsCount,
   } = data;
 
+  const levelProgress = getLevelProgress(profile.xp);
+
   const isNewUser =
     profile.xp === 0 &&
     profile.learnedWordIds.length === 0 &&
     profile.completedLessonIds.length === 0;
 
+  const sortedLessons = [...lessons].sort((a, b) => (a.stage ?? 1) - (b.stage ?? 1));
   const nextLesson =
-    lessons.find((l) => !profile.completedLessonIds.includes(l.id)) || lessons[0];
+    sortedLessons.find((l) => !profile.completedLessonIds.includes(l.id)) ||
+    sortedLessons[0];
   const nextGameLevel =
     gameLevels.find((g) => !profile.completedGameLevelIds.includes(g.id)) ||
     gameLevels[0];
@@ -118,8 +130,8 @@ export const DashboardPage: React.FC = () => {
   const dailyQuests = [
     {
       id: 'q1',
-      title: 'Выучить минимум 3 башкирских слова',
-      done: profile.learnedWordIds.length >= 3,
+      title: 'Выучить минимум 5 башкирских слов',
+      done: profile.learnedWordIds.length >= 5,
       link: `/lessons/${nextLesson.id}`,
     },
     {
@@ -130,8 +142,8 @@ export const DashboardPage: React.FC = () => {
     },
     {
       id: 'q3',
-      title: 'Набрать первые 50 очков опыта (XP)',
-      done: profile.xp >= 50,
+      title: 'Набрать первые 150 очков опыта (Уровень 2)',
+      done: profile.xp >= 150,
       link: '/lessons',
     },
   ];
@@ -153,7 +165,7 @@ export const DashboardPage: React.FC = () => {
           </p>
           <div className="flex flex-wrap gap-3">
             <button
-              onClick={() => navigate(`/lessons/${lessons[0].id}`)}
+              onClick={() => navigate(`/lessons/${sortedLessons[0].id}`)}
               className="inline-flex items-center gap-2 rounded-xl bg-white px-5 py-3 text-sm font-bold text-[#2D4F3E] shadow-xs transition hover:bg-[#F7F6F2]"
             >
               Начать первый урок
@@ -168,16 +180,19 @@ export const DashboardPage: React.FC = () => {
           </div>
         </div>
       ) : (
-        <div className="rounded-3xl border border-[#E2E0D8] bg-white p-6 shadow-2xs">
+        <div className="rounded-3xl border border-[#E2E0D8] bg-white p-6 shadow-2xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
               <h1 className="text-2xl font-bold text-[#1F2924]">
                 Һаумыһығыҙ, {profile.name}!
               </h1>
               <p className="text-sm text-[#5A655E]">
-                Ваш текущий уровень:{' '}
-                <strong className="text-[#2D4F3E]">Уровень {profile.level}</strong> • До следующего уровня осталось{' '}
-                {100 - (profile.xp % 100)} XP
+                Текущий уровень:{' '}
+                <strong className="text-[#2D4F3E]">
+                  Уровень {levelProgress.level}
+                </strong>{' '}
+                • До уровня {levelProgress.level + 1} осталось{' '}
+                <strong>{levelProgress.xpRemaining} XP</strong>
               </p>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -197,6 +212,23 @@ export const DashboardPage: React.FC = () => {
               </Link>
             </div>
           </div>
+
+          <div className="space-y-1">
+            <div className="flex justify-between text-[11px] font-medium text-[#5A655E]">
+              <span>
+                Прогресс уровня {levelProgress.level} → {levelProgress.level + 1}
+              </span>
+              <span>
+                {levelProgress.xpIntoLevel} / {levelProgress.xpForNextStep} XP
+              </span>
+            </div>
+            <div className="h-2 w-full rounded-full bg-[#EFECE6]">
+              <div
+                className="h-2 rounded-full bg-[#2D4F3E] transition-all"
+                style={{ width: `${levelProgress.progressPercent}%` }}
+              />
+            </div>
+          </div>
         </div>
       )}
 
@@ -208,7 +240,9 @@ export const DashboardPage: React.FC = () => {
             <Sparkles className="h-4 w-4 text-[#2D4F3E]" />
           </div>
           <div className="text-2xl font-bold text-[#1F2924]">{profile.xp} XP</div>
-          <div className="mt-1 text-xs text-[#5A655E]">Уровень обучения: {profile.level}</div>
+          <div className="mt-1 text-xs text-[#5A655E]">
+            Уровень {levelProgress.level} • цель: {levelProgress.nextLevelXp} XP
+          </div>
         </div>
 
         <div className="rounded-2xl border border-[#E2E0D8] bg-white p-5">
@@ -226,7 +260,10 @@ export const DashboardPage: React.FC = () => {
               style={{
                 width: `${
                   totalWordsCount > 0
-                    ? Math.min(100, Math.round((profile.learnedWordIds.length / totalWordsCount) * 100))
+                    ? Math.min(
+                        100,
+                        Math.round((profile.learnedWordIds.length / totalWordsCount) * 100)
+                      )
                     : 0
                 }%`,
               }}
@@ -284,7 +321,9 @@ export const DashboardPage: React.FC = () => {
                   ) : (
                     <Circle className="h-5 w-5 shrink-0 text-[#8C9690]" />
                   )}
-                  <span className={`text-sm font-medium ${q.done ? 'line-through opacity-80' : ''}`}>
+                  <span
+                    className={`text-sm font-medium ${q.done ? 'line-through opacity-80' : ''}`}
+                  >
                     {q.title}
                   </span>
                 </div>
@@ -360,7 +399,7 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      {/* Текущие цели достижений (только незавершённые ступени) */}
+      {/* Текущие цели достижений */}
       <div className="rounded-2xl border border-[#E2E0D8] bg-white p-6">
         <div className="flex items-center justify-between mb-4">
           <div>

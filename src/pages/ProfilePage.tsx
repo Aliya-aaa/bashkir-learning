@@ -21,19 +21,14 @@ import {
 import { learningService } from '../services/learningService';
 import {
   INITIAL_ACHIEVEMENTS,
+  INITIAL_BOOKS,
   INITIAL_GAME_LEVELS,
   INITIAL_LESSONS,
   INITIAL_STORIES,
   INITIAL_WORDS,
 } from '../data/mockData';
 import { Achievement, UserProfile } from '../types';
-
-function getRankTitle(level: number): string {
-  if (level >= 10) return 'Оста (Мастер языка)';
-  if (level >= 6) return 'Белгес (Знаток)';
-  if (level >= 3) return 'Тикшеренеүсе (Исследователь)';
-  return 'Башлап өйрәнеүсе (Новичок)';
-}
+import { getLevelProgress, getRankTitle } from '../utils/progression';
 
 function getCurrentMetric(profile: UserProfile, ach: Achievement): number {
   switch (ach.conditionType) {
@@ -54,9 +49,10 @@ function getExerciseLabel(type: string): string {
   const map: Record<string, string> = {
     'multiple-choice': 'Тест',
     'sentence-builder': 'Конструктор фраз',
+    matching: 'Ввод слова',
     wordle: 'Игра Wordle',
     'word-search': 'Филворд',
-    'story-quiz': 'Мини-история',
+    'story-quiz': 'Чтение',
   };
   return map[type] || 'Упражнение';
 }
@@ -121,6 +117,11 @@ export const ProfilePage: React.FC = () => {
     };
   }, [attempts]);
 
+  const totalBookEpisodes = useMemo(
+    () => INITIAL_BOOKS.reduce((sum, b) => sum + b.episodes.length, 0),
+    []
+  );
+
   const unlockedCount = useMemo(
     () =>
       INITIAL_ACHIEVEMENTS.filter((ach) =>
@@ -138,7 +139,7 @@ export const ProfilePage: React.FC = () => {
     });
   }, [achFilter, profile.unlockedAchievementIds]);
 
-  const xpInCurrentLevel = profile.xp % 100;
+  const levelProgress = getLevelProgress(profile.xp);
   const initials = profile.name
     .split(' ')
     .map((part) => part[0])
@@ -178,6 +179,7 @@ export const ProfilePage: React.FC = () => {
   };
 
   const chartAttempts = attempts.slice(0, 12).reverse();
+  const completedEpisodesCount = (profile.completedBookEpisodeIds || []).length;
 
   return (
     <div className="space-y-6">
@@ -192,10 +194,12 @@ export const ProfilePage: React.FC = () => {
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="text-2xl font-bold">{profile.name}</h1>
                 <span className="rounded-full bg-white/20 px-2.5 py-0.5 text-xs font-semibold">
-                  Уровень {profile.level}
+                  Уровень {levelProgress.level}
                 </span>
               </div>
-              <p className="text-sm text-white/85 mt-0.5">{getRankTitle(profile.level)}</p>
+              <p className="text-sm text-white/85 mt-0.5">
+                {getRankTitle(levelProgress.level)}
+              </p>
               <p className="text-xs text-white/70 mt-1">
                 {isAuth && authEmail
                   ? `Аккаунт: ${authEmail}`
@@ -232,18 +236,20 @@ export const ProfilePage: React.FC = () => {
           </div>
         </div>
 
-        {/* Шкала опыта до следующего уровня */}
+        {/* Нелинейная шкала опыта */}
         <div className="mt-6 rounded-2xl bg-black/15 p-4">
-          <div className="flex items-center justify-between text-xs font-medium mb-1.5">
-            <span>Прогресс до уровня {profile.level + 1}</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-medium mb-1.5">
             <span>
-              {xpInCurrentLevel} / 100 XP (всего {profile.xp} XP)
+              Прогресс до уровня {levelProgress.level + 1} (осталось {levelProgress.xpRemaining} XP)
+            </span>
+            <span>
+              {levelProgress.xpIntoLevel} / {levelProgress.xpForNextStep} XP (всего {profile.xp} XP)
             </span>
           </div>
           <div className="h-2.5 w-full rounded-full bg-white/20">
             <div
               className="h-2.5 rounded-full bg-amber-300 transition-all"
-              style={{ width: `${xpInCurrentLevel}%` }}
+              style={{ width: `${levelProgress.progressPercent}%` }}
             />
           </div>
         </div>
@@ -267,7 +273,7 @@ export const ProfilePage: React.FC = () => {
 
         <div className="rounded-2xl border border-[#E2E0D8] bg-white p-5">
           <div className="flex items-center justify-between text-xs font-medium text-[#5A655E] mb-2">
-            <span>Уроки и истории</span>
+            <span>Уроки и чтение</span>
             <CheckCircle2 className="h-4 w-4 text-[#2D4F3E]" />
           </div>
           <div className="text-2xl font-bold text-[#1F2924]">
@@ -275,7 +281,8 @@ export const ProfilePage: React.FC = () => {
             <span className="text-sm font-normal text-[#5A655E]">/ {INITIAL_LESSONS.length}</span>
           </div>
           <div className="mt-1 text-xs text-[#5A655E]">
-            Историй: {profile.completedStoryIds.length} / {INITIAL_STORIES.length}
+            Историй: {profile.completedStoryIds.length}/{INITIAL_STORIES.length} • Эпизодов:{' '}
+            {completedEpisodesCount}/{totalBookEpisodes}
           </div>
         </div>
 
@@ -302,7 +309,7 @@ export const ProfilePage: React.FC = () => {
         </div>
       </div>
 
-      {/* 3. Достижения с фильтрами и прогресс-барами */}
+      {/* 3. Достижения */}
       <div className="rounded-3xl border border-[#E2E0D8] bg-white p-6 space-y-5">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div className="flex items-center gap-2">
@@ -398,14 +405,12 @@ export const ProfilePage: React.FC = () => {
         )}
       </div>
 
-      {/* 4. График динамики последних ответов (исправленные столбцы) */}
+      {/* 4. График динамики последних ответов */}
       <div className="rounded-3xl border border-[#E2E0D8] bg-white p-6">
         <div className="flex items-center justify-between gap-2 mb-1">
           <div className="flex items-center gap-2">
             <BarChart3 className="h-5 w-5 text-[#2D4F3E]" />
-            <h2 className="text-lg font-bold text-[#1F2924]">
-              Динамика последних ответов
-            </h2>
+            <h2 className="text-lg font-bold text-[#1F2924]">Динамика последних ответов</h2>
           </div>
           <div className="flex items-center gap-3 text-xs text-[#5A655E]">
             <span className="inline-flex items-center gap-1">
@@ -453,7 +458,6 @@ export const ProfilePage: React.FC = () => {
 
       {/* 5. Сложные слова, Избранное и Последняя активность */}
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
-        {/* Сложные слова */}
         <div className="rounded-3xl border border-[#E2E0D8] bg-white p-6 space-y-4">
           <div className="flex items-center gap-2">
             <AlertCircle className="h-5 w-5 text-amber-600" />
@@ -485,7 +489,6 @@ export const ProfilePage: React.FC = () => {
           )}
         </div>
 
-        {/* Избранные слова */}
         <div className="rounded-3xl border border-[#E2E0D8] bg-white p-6 space-y-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
@@ -519,7 +522,6 @@ export const ProfilePage: React.FC = () => {
           )}
         </div>
 
-        {/* Последняя активность */}
         <div className="rounded-3xl border border-[#E2E0D8] bg-white p-6 space-y-4">
           <div className="flex items-center gap-2">
             <Clock className="h-5 w-5 text-[#2D4F3E]" />

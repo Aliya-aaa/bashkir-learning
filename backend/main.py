@@ -1,10 +1,10 @@
 import os
 import hmac
 import hashlib
+import math
 import secrets
 from datetime import datetime, date, timedelta, timezone
 from typing import List, Optional, Any, Dict, Literal
-
 import jwt
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -205,23 +205,23 @@ def compute_unlocked_achievement_ids(
 ) -> list[str]:
     rules = [
         ("ach-words-5", learned_words_count >= 5),
-        ("ach-words-10", learned_words_count >= 10),
-        ("ach-words-25", learned_words_count >= 25),
+        ("ach-words-15", learned_words_count >= 15),
+        ("ach-words-30", learned_words_count >= 30),
         ("ach-words-50", learned_words_count >= 50),
-        ("ach-xp-50", xp >= 50),
-        ("ach-xp-200", xp >= 200),
+        ("ach-xp-150", xp >= 150),
         ("ach-xp-500", xp >= 500),
-        ("ach-xp-1000", xp >= 1000),
+        ("ach-xp-1200", xp >= 1200),
+        ("ach-xp-2500", xp >= 2500),
         ("ach-games-1", completed_games_count >= 1),
-        ("ach-games-3", completed_games_count >= 3),
-        ("ach-games-6", completed_games_count >= 6),
-        ("ach-games-10", completed_games_count >= 10),
+        ("ach-games-5", completed_games_count >= 5),
+        ("ach-games-12", completed_games_count >= 12),
+        ("ach-games-20", completed_games_count >= 20),
         ("ach-streak-3", streak_days >= 3),
         ("ach-streak-7", streak_days >= 7),
         ("ach-streak-14", streak_days >= 14),
+        ("ach-streak-30", streak_days >= 30),
     ]
     return [ach_id for ach_id, ok in rules if ok]
-
 
 def build_profile_response(cur, user_id: str) -> Dict[str, Any]:
     cur.execute("SELECT * FROM users WHERE id = %s", (user_id,))
@@ -266,6 +266,15 @@ def build_profile_response(cur, user_id: str) -> Dict[str, Any]:
         "completedStoryIds": completed_stories,
         "unlockedAchievementIds": unlocked_ids,
     }
+
+def get_level_from_xp(xp: int) -> int:
+    safe_xp = max(0, int(xp))
+    level = int(math.isqrt(safe_xp // 50 + 1))
+    while 50 * level * (level + 2) <= safe_xp:
+        level += 1
+    while level > 1 and 50 * (level - 1) * (level + 1) > safe_xp:
+        level -= 1
+    return level
 
 
 # ============================================================================

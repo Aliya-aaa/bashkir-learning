@@ -6,10 +6,15 @@ import {
   Bookmark,
   CheckCircle2,
   Sparkles,
+  RotateCcw,
 } from 'lucide-react';
 import { learningService } from '../services/learningService';
 import { Story, Word } from '../types';
 import { LoadingState, ErrorState, EmptyState } from '../components/common/AsyncStateView';
+
+function cleanWordToken(raw: string): string {
+  return raw.replace(/[.,!?;:«»"()—-]/g, '').trim();
+}
 
 export const StoryPage: React.FC = () => {
   const { storyId } = useParams<{ storyId: string }>();
@@ -36,6 +41,11 @@ export const StoryPage: React.FC = () => {
     if (!storyId) return;
     setLoading(true);
     setError(null);
+    setShowFullTranslation(false);
+    setSelectedWordToken(null);
+    setAnswers({});
+    setQuizSubmitted(false);
+
     try {
       const [fetchedStory, allWords] = await Promise.all([
         learningService.fetchStoryById(storyId),
@@ -55,6 +65,12 @@ export const StoryPage: React.FC = () => {
     loadStoryData();
   }, [loadStoryData]);
 
+  useEffect(() => {
+    const sync = () => setProfile(learningService.getProfileSync());
+    window.addEventListener('bashkir-progress-updated', sync);
+    return () => window.removeEventListener('bashkir-progress-updated', sync);
+  }, []);
+
   if (loading) return <LoadingState lines={2} />;
   if (error) return <ErrorState message={error} onRetry={loadStoryData} />;
 
@@ -70,15 +86,19 @@ export const StoryPage: React.FC = () => {
   }
 
   const handleWordClick = (rawToken: string) => {
-    const cleanToken = rawToken.replace(/[.,!?;:«»"]/g, '');
+    const cleanToken = cleanWordToken(rawToken);
+    if (!cleanToken) return;
+    const lower = cleanToken.toLowerCase();
+
     const translation =
       story.vocabularyMap[rawToken] ||
       story.vocabularyMap[cleanToken] ||
-      dictionary.find((w) => w.bashkir.toLowerCase() === cleanToken.toLowerCase())
-        ?.russian;
+      dictionary.find((w) => w.bashkir.toLowerCase() === lower)?.russian;
 
-    const matchedWord = dictionary.find((w) =>
-      cleanToken.toLowerCase().startsWith(w.bashkir.toLowerCase().slice(0, 4))
+    const matchedWord = dictionary.find(
+      (w) =>
+        w.bashkir.toLowerCase() === lower ||
+        (w.bashkir.length >= 4 && lower.startsWith(w.bashkir.toLowerCase().slice(0, 4)))
     );
 
     setSelectedWordToken({
@@ -113,16 +133,17 @@ export const StoryPage: React.FC = () => {
     if (isSuccess) {
       const updated = learningService.completeStory(story.id, story.xpReward);
       setProfile({ ...updated });
-      window.dispatchEvent(new Event('bashkir-progress-updated'));
     }
   };
 
   const correctAnswersTotal = story.questions.filter(
     (q) => answers[q.id] === q.correctAnswerIndex
   ).length;
+  const passed =
+    quizSubmitted && correctAnswersTotal >= Math.ceil(story.questions.length / 2);
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="mx-auto max-w-4xl space-y-6">
       <Link
         to="/stories"
         className="inline-flex items-center gap-1.5 text-sm font-medium text-[#5A655E] hover:text-[#1F2924]"
@@ -136,15 +157,16 @@ export const StoryPage: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <span className="text-xs font-bold uppercase tracking-wider text-[#2D4F3E]">
-              {story.topicLabel} • Уровень {story.difficulty}
+              Этап {story.stage ?? 1} • {story.topicLabel}
             </span>
             <h1 className="text-2xl font-bold text-[#1F2924] mt-0.5">
               {story.title}
             </h1>
           </div>
           <button
+            type="button"
             onClick={() => setShowFullTranslation((v) => !v)}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#D5D2C8] bg-[#F7F6F2] px-3.5 py-2 text-xs font-semibold text-[#2D4F3E]"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-[#D5D2C8] bg-[#F7F6F2] px-3.5 py-2 text-xs font-semibold text-[#2D4F3E] hover:border-[#2D4F3E]"
           >
             <Eye className="h-3.5 w-3.5" />
             {showFullTranslation ? 'Скрыть перевод текста' : 'Показать перевод текста'}
@@ -152,7 +174,7 @@ export const StoryPage: React.FC = () => {
         </div>
 
         <p className="text-xs text-[#5A655E]">
-          💡 Нажмите на любое слово в тексте, чтобы увидеть его перевод и добавить в избранное:
+          Нажмите на любое слово в тексте, чтобы увидеть его перевод и добавить в повторение:
         </p>
 
         {/* Интерактивный текст по словам */}
@@ -175,27 +197,51 @@ export const StoryPage: React.FC = () => {
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-[#2D4F3E]/30 bg-[#E6EFEA]/60 p-4">
             <div>
               <span className="text-xs font-semibold uppercase text-[#2D4F3E]">
-                Перевод слова:
+                Перевод слова
               </span>
               <div className="text-base font-bold text-[#1F2924]">
                 «{selectedWordToken.token}» — {selectedWordToken.translation}
               </div>
             </div>
             {selectedWordToken.matchedWord && (
-              <button
-                onClick={() => {
-                  const updated = learningService.toggleFavoriteWord(
-                    selectedWordToken.matchedWord!.id
-                  );
-                  setProfile({ ...updated });
-                }}
-                className="inline-flex items-center gap-1.5 self-start sm:self-auto rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-[#2D4F3E] shadow-2xs"
-              >
-                <Bookmark className="h-3.5 w-3.5" />
-                {profile.favoriteWordIds.includes(selectedWordToken.matchedWord.id)
-                  ? 'В избранном словаря'
-                  : 'Добавить в словарь'}
-              </button>
+              <div className="flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const updated = learningService.markWordAsLearned(
+                      selectedWordToken.matchedWord!.id
+                    );
+                    setProfile({ ...updated });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#2D4F3E] px-3.5 py-2 text-xs font-semibold text-white hover:bg-[#223C2F]"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" />
+                  {profile.learnedWordIds.includes(selectedWordToken.matchedWord.id)
+                    ? 'В повторении'
+                    : 'В повторение (SM-2)'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const updated = learningService.toggleFavoriteWord(
+                      selectedWordToken.matchedWord!.id
+                    );
+                    setProfile({ ...updated });
+                  }}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-white px-3.5 py-2 text-xs font-semibold text-[#2D4F3E] shadow-2xs"
+                >
+                  <Bookmark
+                    className={`h-3.5 w-3.5 ${
+                      profile.favoriteWordIds.includes(selectedWordToken.matchedWord.id)
+                        ? 'fill-amber-500 text-amber-500'
+                        : ''
+                    }`}
+                  />
+                  {profile.favoriteWordIds.includes(selectedWordToken.matchedWord.id)
+                    ? 'В избранном'
+                    : 'В избранное'}
+                </button>
+              </div>
             )}
           </div>
         )}
@@ -211,10 +257,10 @@ export const StoryPage: React.FC = () => {
         )}
       </div>
 
-      {/* Блок проверки понимания текста (Вопросы) */}
+      {/* Блок проверки понимания текста */}
       <div className="rounded-3xl border border-[#E2E0D8] bg-white p-6 sm:p-8 shadow-2xs space-y-5">
         <h2 className="text-lg font-bold text-[#1F2924]">
-          Проверка понимания текста ({story.questions.length} вопроса)
+          Мини-проверка понимания ({story.questions.length} вопроса)
         </h2>
 
         <div className="space-y-5">
@@ -261,6 +307,7 @@ export const StoryPage: React.FC = () => {
 
         {!quizSubmitted ? (
           <button
+            type="button"
             onClick={handleSubmitQuiz}
             disabled={Object.keys(answers).length < story.questions.length}
             className="w-full rounded-xl bg-[#2D4F3E] py-3 text-sm font-semibold text-white transition hover:bg-[#223C2F] disabled:opacity-50"
@@ -268,20 +315,37 @@ export const StoryPage: React.FC = () => {
             Проверить ответы
           </button>
         ) : (
-          <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 text-center space-y-2">
-            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-emerald-200 text-emerald-800">
-              {correctAnswersTotal >= 2 ? (
-                <Sparkles className="h-5 w-5" />
-              ) : (
-                <CheckCircle2 className="h-5 w-5" />
-              )}
+          <div
+            className={`rounded-2xl border p-5 text-center space-y-2 ${
+              passed
+                ? 'border-emerald-300 bg-emerald-50 text-emerald-950'
+                : 'border-amber-300 bg-amber-50 text-amber-950'
+            }`}
+          >
+            <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-white/80 text-[#2D4F3E]">
+              {passed ? <Sparkles className="h-5 w-5" /> : <CheckCircle2 className="h-5 w-5" />}
             </div>
-            <h3 className="text-base font-bold text-emerald-950">
+            <h3 className="text-base font-bold">
               Результат: {correctAnswersTotal} из {story.questions.length} правильных ответов
             </h3>
-            <p className="text-xs text-emerald-800">
-              Начислено +{story.xpReward} XP за работу с текстом!
-            </p>
+            {passed ? (
+              <p className="text-xs text-emerald-800">
+                Начислено +{story.xpReward} XP за работу с текстом!
+              </p>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setAnswers({});
+                  setQuizSubmitted(false);
+                  startTimeRef.current = Date.now();
+                }}
+                className="mt-2 inline-flex items-center gap-1.5 rounded-xl bg-[#2D4F3E] px-4 py-2 text-xs font-semibold text-white"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                Попробовать ещё раз
+              </button>
+            )}
           </div>
         )}
       </div>

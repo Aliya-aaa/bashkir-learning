@@ -20,6 +20,7 @@ import {
   updateWordReviewState,
   calculateReviewUrgency,
 } from '../utils/spacedRepetition';
+import { getLevelFromXp } from '../utils/progression';
 
 export interface LeaderboardEntry {
   rank: number;
@@ -68,12 +69,40 @@ function createDefaultProfile(): UserProfile {
     completedLessonIds: [],
     completedGameLevelIds: [],
     completedStoryIds: [],
+    completedBookEpisodeIds: [],
     unlockedAchievementIds: [],
   };
 }
 
-// Последовательная очередь фоновой синхронизации с бэкендом,
-// чтобы GET /profile не обгонял POST /complete или POST /attempts
+function normalizeProfile(raw: UserProfile, localEpisodes: string[] = []): UserProfile {
+  const mergedEpisodes = Array.from(
+    new Set([...(raw.completedBookEpisodeIds || []), ...localEpisodes])
+  );
+  const validAchIds = new Set(INITIAL_ACHIEVEMENTS.map((a) => a.id));
+  const cleanedAchievements = (raw.unlockedAchievementIds || []).filter((id) =>
+    validAchIds.has(id)
+  );
+
+  return {
+    ...raw,
+    level: getLevelFromXp(raw.xp),
+    completedBookEpisodeIds: mergedEpisodes,
+    unlockedAchievementIds: cleanedAchievements,
+  };
+}
+
+function mergeById<T extends { id: string }>(remote: T[], localFallback: T[]): T[] {
+  const map = new Map<string, T>();
+  for (const item of localFallback) {
+    map.set(item.id, item);
+  }
+  for (const item of remote) {
+    const existing = map.get(item.id);
+    map.set(item.id, existing ? { ...existing, ...item } : item);
+  }
+  return Array.from(map.values());
+}
+
 let pendingSync: Promise<void> = Promise.resolve();
 
 function enqueueSync(task: () => Promise<unknown>): void {
@@ -167,10 +196,10 @@ function ensureLocalWordReview(wordId: string): void {
 function buildFallbackLeaderboard(sortBy: 'level' | 'streak'): LeaderboardResponse {
   const me = learningService.getProfileSync();
   const demoUsers = [
-    { userId: 'demo-2', name: 'Айгуль И.', level: 5, xp: 480, streakDays: 14, learnedWordsCount: 15, completedLessonsCount: 4, isCurrentUser: false },
-    { userId: 'demo-3', name: 'Тимур Р.', level: 4, xp: 360, streakDays: 21, learnedWordsCount: 12, completedLessonsCount: 3, isCurrentUser: false },
-    { userId: 'demo-4', name: 'Лейсан К.', level: 4, xp: 310, streakDays: 9, learnedWordsCount: 10, completedLessonsCount: 3, isCurrentUser: false },
-    { userId: 'demo-5', name: 'Артур С.', level: 3, xp: 240, streakDays: 17, learnedWordsCount: 8, completedLessonsCount: 2, isCurrentUser: false },
+    { userId: 'demo-2', name: 'Айгуль И.', level: getLevelFromXp(980), xp: 980, streakDays: 14, learnedWordsCount: 36, completedLessonsCount: 8, isCurrentUser: false },
+    { userId: 'demo-3', name: 'Тимур Р.', level: getLevelFromXp(640), xp: 640, streakDays: 21, learnedWordsCount: 28, completedLessonsCount: 6, isCurrentUser: false },
+    { userId: 'demo-4', name: 'Лейсан К.', level: getLevelFromXp(420), xp: 420, streakDays: 9, learnedWordsCount: 20, completedLessonsCount: 5, isCurrentUser: false },
+    { userId: 'demo-5', name: 'Артур С.', level: getLevelFromXp(240), xp: 240, streakDays: 17, learnedWordsCount: 12, completedLessonsCount: 3, isCurrentUser: false },
     {
       userId: me.id,
       name: me.name,
@@ -211,7 +240,7 @@ export const learningService = {
     localStorage.setItem(STORAGE_KEYS.SIMULATE_ERROR, String(enabled));
   },
 
-  // === АУТЕНТИФИКАЦИЯ (JWT + POSTGRESQL) ===
+  // === АУТЕНТИФИКАЦИЯ ===
 
   isAuthenticated(): boolean {
     return Boolean(localStorage.getItem(STORAGE_KEYS.AUTH_TOKEN));
@@ -230,11 +259,12 @@ export const learningService = {
       body: JSON.stringify({ name, email, password }),
     });
 
+    const normalized = normalizeProfile(data.profile);
     localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, data.accessToken);
-    localStorage.setItem(STORAGE_KEYS.AUTH_EMAIL, data.profile.email || email);
-    localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(data.profile));
+    localStorage.setItem(STORAGE_KEYS.AUTH_EMAIL, normalized.email || email);
+    localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(normalized));
     notifyProgressUpdated();
-    return data.profile;
+    return normalized;
   },
 
   async login(email: string, password: string): Promise<UserProfile> {
@@ -246,11 +276,12 @@ export const learningService = {
       body: JSON.stringify({ email, password }),
     });
 
+    const normalized = normalizeProfile(data.profile);
     localStorage.setItem(STORAGE_KEYS.AUTH_TOKEN, data.accessToken);
-    localStorage.setItem(STORAGE_KEYS.AUTH_EMAIL, data.profile.email || email);
-    localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(data.profile));
+    localStorage.setItem(STORAGE_KEYS.AUTH_EMAIL, normalized.email || email);
+    localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(normalized));
     notifyProgressUpdated();
-    return data.profile;
+    return normalized;
   },
 
   logout(): void {
@@ -282,7 +313,7 @@ export const learningService = {
         localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(fresh));
         return fresh;
       }
-      return JSON.parse(raw) as UserProfile;
+      return normalizeProfile(JSON.parse(raw) as UserProfile);
     } catch {
       return createDefaultProfile();
     }
@@ -290,12 +321,14 @@ export const learningService = {
 
   async fetchProfile(): Promise<UserProfile> {
     await pendingSync;
+    const localEpisodes = this.getProfileSync().completedBookEpisodeIds || [];
     return fetchWithFallback(
       async () => {
-        const profile = await apiRequest<UserProfile>('/profile');
-        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
+        const remote = await apiRequest<UserProfile>('/profile');
+        const normalized = normalizeProfile(remote, localEpisodes);
+        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(normalized));
         notifyProgressUpdated();
-        return profile;
+        return normalized;
       },
       () => this.getProfileSync()
     );
@@ -312,7 +345,8 @@ export const learningService = {
       prevName = null;
     }
 
-    profile.level = Math.floor(profile.xp / 100) + 1;
+    profile.level = getLevelFromXp(profile.xp);
+    profile.completedBookEpisodeIds = profile.completedBookEpisodeIds || [];
 
     const today = new Date().toISOString().split('T')[0];
     if (profile.lastActiveDate !== today) {
@@ -356,7 +390,6 @@ export const learningService = {
     localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
     notifyProgressUpdated();
 
-    // Отправляем PATCH только если имя действительно изменилось
     if (prevName !== null && prevName !== profile.name) {
       enqueueSync(() =>
         apiRequest('/profile', {
@@ -387,19 +420,30 @@ export const learningService = {
     }
   },
 
-  // === ЧТЕНИЕ ДАННЫХ (FASTAPI + POSTGRESQL С FALLBACK) ===
+  // === ЧТЕНИЕ ДАННЫХ ===
 
   async fetchDashboardData() {
     await pendingSync;
+    const localEpisodes = this.getProfileSync().completedBookEpisodeIds || [];
     return fetchWithFallback(
       async () => {
-        const [profile, lessons, gameLevels, dictionary, recommendations] = await Promise.all([
-          apiRequest<UserProfile>('/profile'),
-          apiRequest<Lesson[]>('/lessons'),
-          apiRequest<GameLevel[]>('/games/levels'),
-          apiRequest<Word[]>('/dictionary'),
-          apiRequest<{ word: Word; review: WordReview; urgency: number }[]>('/recommendations?limit=5'),
-        ]);
+        const [remoteProfile, remoteLessons, remoteGameLevels, remoteDictionary, recommendations] =
+          await Promise.all([
+            apiRequest<UserProfile>('/profile'),
+            apiRequest<Lesson[]>('/lessons'),
+            apiRequest<GameLevel[]>('/games/levels'),
+            apiRequest<Word[]>('/dictionary'),
+            apiRequest<{ word: Word; review: WordReview; urgency: number }[]>(
+              '/recommendations?limit=5'
+            ),
+          ]);
+
+        const profile = normalizeProfile(remoteProfile, localEpisodes);
+        const lessons = mergeById(remoteLessons, INITIAL_LESSONS);
+        const gameLevels = mergeById(remoteGameLevels, INITIAL_GAME_LEVELS).sort(
+          (a, b) => a.levelNumber - b.levelNumber
+        );
+        const dictionary = mergeById(remoteDictionary, INITIAL_WORDS);
 
         localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(profile));
         notifyProgressUpdated();
@@ -430,7 +474,7 @@ export const learningService = {
 
   async fetchLessons(): Promise<Lesson[]> {
     return fetchWithFallback(
-      () => apiRequest<Lesson[]>('/lessons'),
+      async () => mergeById(await apiRequest<Lesson[]>('/lessons'), INITIAL_LESSONS),
       () => INITIAL_LESSONS
     );
   },
@@ -440,9 +484,11 @@ export const learningService = {
       async () => {
         try {
           return await apiRequest<{ lesson: Lesson; words: Word[] }>(`/lessons/${lessonId}`);
-        } catch (err) {
-          if (err instanceof Error && err.message.includes('не найден')) return null;
-          throw err;
+        } catch {
+          const localLesson = INITIAL_LESSONS.find((l) => l.id === lessonId);
+          if (!localLesson) return null;
+          const words = INITIAL_WORDS.filter((w) => localLesson.wordIds.includes(w.id));
+          return { lesson: localLesson, words };
         }
       },
       () => {
@@ -456,7 +502,10 @@ export const learningService = {
 
   async fetchGameLevels(): Promise<GameLevel[]> {
     return fetchWithFallback(
-      () => apiRequest<GameLevel[]>('/games/levels'),
+      async () =>
+        mergeById(await apiRequest<GameLevel[]>('/games/levels'), INITIAL_GAME_LEVELS).sort(
+          (a, b) => a.levelNumber - b.levelNumber
+        ),
       () => INITIAL_GAME_LEVELS
     );
   },
@@ -464,7 +513,10 @@ export const learningService = {
   async fetchGameLevelById(levelId: string): Promise<GameLevel | null> {
     return fetchWithFallback(
       async () => {
-        const levels = await apiRequest<GameLevel[]>('/games/levels');
+        const levels = mergeById(
+          await apiRequest<GameLevel[]>('/games/levels'),
+          INITIAL_GAME_LEVELS
+        );
         return levels.find((l) => l.id === levelId) || null;
       },
       () => INITIAL_GAME_LEVELS.find((l) => l.id === levelId) || null
@@ -473,7 +525,7 @@ export const learningService = {
 
   async fetchStories(): Promise<Story[]> {
     return fetchWithFallback(
-      () => apiRequest<Story[]>('/stories'),
+      async () => mergeById(await apiRequest<Story[]>('/stories'), INITIAL_STORIES),
       () => INITIAL_STORIES
     );
   },
@@ -483,9 +535,8 @@ export const learningService = {
       async () => {
         try {
           return await apiRequest<Story>(`/stories/${storyId}`);
-        } catch (err) {
-          if (err instanceof Error && err.message.includes('не найдена')) return null;
-          throw err;
+        } catch {
+          return INITIAL_STORIES.find((s) => s.id === storyId) || null;
         }
       },
       () => INITIAL_STORIES.find((s) => s.id === storyId) || null
@@ -494,7 +545,7 @@ export const learningService = {
 
   async fetchDictionary(): Promise<Word[]> {
     return fetchWithFallback(
-      () => apiRequest<Word[]>('/dictionary'),
+      async () => mergeById(await apiRequest<Word[]>('/dictionary'), INITIAL_WORDS),
       () => INITIAL_WORDS
     );
   },
@@ -507,9 +558,11 @@ export const learningService = {
             `/dictionary/${wordId}`
           );
           return { word: data.word, review: data.review || undefined };
-        } catch (err) {
-          if (err instanceof Error && err.message.includes('не найдено')) return null;
-          throw err;
+        } catch {
+          const word = INITIAL_WORDS.find((w) => w.id === wordId);
+          if (!word) return null;
+          const reviews = this.getReviewsSync();
+          return { word, review: reviews[wordId] };
         }
       },
       () => {
@@ -521,7 +574,7 @@ export const learningService = {
     );
   },
 
-  // === ЗАПИСЬ ДЕЙСТВИЙ (ОПТИМИСТИЧНОЕ ОБНОВЛЕНИЕ + ОЧЕРЕДЬ СИНХРОНИЗАЦИИ) ===
+  // === ЗАПИСЬ ДЕЙСТВИЙ ===
 
   toggleFavoriteWord(wordId: string): UserProfile {
     const profile = this.getProfileSync();
@@ -539,7 +592,7 @@ export const learningService = {
     const profile = this.getProfileSync();
     if (!profile.learnedWordIds.includes(wordId)) {
       profile.learnedWordIds.push(wordId);
-      profile.xp += 10;
+      profile.xp += 5;
     }
     ensureLocalWordReview(wordId);
     const saved = this.saveProfileSync(profile);
@@ -608,6 +661,7 @@ export const learningService = {
       ensureLocalWordReview(wId);
     }
     const saved = this.saveProfileSync(profile);
+    const localEpisodes = saved.completedBookEpisodeIds || [];
 
     enqueueSync(async () => {
       const resp = await apiRequest<{ profile?: UserProfile }>('/complete', {
@@ -615,7 +669,8 @@ export const learningService = {
         body: JSON.stringify({ targetType: 'lesson', targetId: lessonId }),
       });
       if (resp?.profile) {
-        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(resp.profile));
+        const normalized = normalizeProfile(resp.profile, localEpisodes);
+        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(normalized));
         notifyProgressUpdated();
       }
     });
@@ -663,6 +718,7 @@ export const learningService = {
     }
 
     const saved = this.saveProfileSync(profile);
+    const localEpisodes = saved.completedBookEpisodeIds || [];
 
     enqueueSync(async () => {
       const resp = await apiRequest<{ profile?: UserProfile }>('/complete', {
@@ -670,7 +726,8 @@ export const learningService = {
         body: JSON.stringify({ targetType: 'game_level', targetId: levelId }),
       });
       if (resp?.profile) {
-        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(resp.profile));
+        const normalized = normalizeProfile(resp.profile, localEpisodes);
+        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(normalized));
         notifyProgressUpdated();
       }
     });
@@ -685,6 +742,7 @@ export const learningService = {
       profile.xp += xpReward;
     }
     const saved = this.saveProfileSync(profile);
+    const localEpisodes = saved.completedBookEpisodeIds || [];
 
     enqueueSync(async () => {
       const resp = await apiRequest<{ profile?: UserProfile }>('/complete', {
@@ -692,12 +750,23 @@ export const learningService = {
         body: JSON.stringify({ targetType: 'story', targetId: storyId }),
       });
       if (resp?.profile) {
-        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(resp.profile));
+        const normalized = normalizeProfile(resp.profile, localEpisodes);
+        localStorage.setItem(STORAGE_KEYS.PROFILE, JSON.stringify(normalized));
         notifyProgressUpdated();
       }
     });
 
     return saved;
+  },
+
+  completeBookEpisode(episodeId: string, xpReward: number): UserProfile {
+    const profile = this.getProfileSync();
+    const list = profile.completedBookEpisodeIds || [];
+    if (!list.includes(episodeId)) {
+      profile.completedBookEpisodeIds = [...list, episodeId];
+      profile.xp += xpReward;
+    }
+    return this.saveProfileSync(profile);
   },
 
   getRecommendedWordsForReviewSync(limit = 6): { word: Word; review: WordReview; urgency: number }[] {
